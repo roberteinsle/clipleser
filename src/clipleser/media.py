@@ -10,7 +10,6 @@ from typing import Literal
 from uuid import uuid4
 
 import numpy as np
-from PIL import Image, ImageChops, ImageStat
 
 from clipleser.config import Settings
 from clipleser.errors import VideoError
@@ -21,6 +20,7 @@ Mode = Literal["sprache", "bildschirm"]
 
 FRAME_INTERVAL = 2.0
 MAX_FRAMES = 40
+THUMBNAIL_SIDE = 96
 DOWNLOAD_TIMEOUT = 300
 FFMPEG_TIMEOUT = 300
 
@@ -181,20 +181,29 @@ def extract_frames(folder: Path, mode: Mode, duration: float) -> None:
         leftover.unlink()
     options = MODES[mode]
     interval = max(FRAME_INTERVAL, duration / MAX_FRAMES)
-    _ffmpeg(
-        ["-i", str(folder / "video.mp4"), "-an"]
-        + ["-vf", f"select='gte(t,selected_n*{interval:.3f})',scale='min({options.width},iw)':-2"]
-        + ["-fps_mode", "vfr", "-frames:v", str(MAX_FRAMES), "-q:v", "6"]
-        + [str(target / "%03d.jpg")]
+    thumbnails = target / "thumbnails.raw"
+    filters = (
+        f"[0:v]select='gte(t,selected_n*{interval:.3f})',split[a][b];"
+        f"[a]scale='min({options.width},iw)':-2[image];"
+        f"[b]scale={THUMBNAIL_SIDE}:{THUMBNAIL_SIDE},format=gray[thumbnail]"
     )
+    limit = ["-fps_mode", "vfr", "-frames:v", str(MAX_FRAMES)]
+    try:
+        _ffmpeg(
+            ["-i", str(folder / "video.mp4"), "-an", "-filter_complex", filters]
+            + ["-map", "[image]", *limit, "-q:v", "6", str(target / "%03d.jpg")]
+            + ["-map", "[thumbnail]", *limit, "-f", "rawvideo", str(thumbnails)]
+        )
+        grey = np.fromfile(thumbnails, dtype=np.uint8).reshape(-1, THUMBNAIL_SIDE**2)
+    finally:
+        thumbnails.unlink(missing_ok=True)
 
     kept = []
-    previous: Image.Image | None = None
-    for index, path in enumerate(sorted(target.glob("*.jpg"))):
-        with Image.open(path) as image:
-            thumbnail = image.convert("L").resize((96, 96))
+    previous: np.ndarray | None = None
+    images = sorted(target.glob("*.jpg"))
+    for index, (path, thumbnail) in enumerate(zip(images, grey.astype(np.int16), strict=True)):
         if previous is not None:
-            difference = ImageStat.Stat(ImageChops.difference(thumbnail, previous)).mean[0]
+            difference = np.abs(thumbnail - previous).mean()
             if difference < options.min_difference:
                 path.unlink()
                 continue

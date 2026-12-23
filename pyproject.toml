@@ -7,7 +7,6 @@ dependencies = [
     "faster-whisper>=1.2",
     "mcp>=2.4",
     "numpy>=2",
-    "pillow>=13.0.0",
     "pyjwt[crypto]>=2.15",
     "starlette>=1.11",
     "uvicorn>=0.58",
@@ -22,6 +21,7 @@ downloader = [
 ]
 dev = [
     {include-group = "downloader"},
+    "pillow>=13.0",
     "pytest>=9.2",
     "ruff>=0.17",
 ]
