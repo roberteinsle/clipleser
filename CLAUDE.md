@@ -10,7 +10,7 @@ Die gemeinsamen Standards oben gelten, soweit sie nicht Laravel, PHP oder Postgr
 
 - Sichtbarkeit: privat
 - Stand: Grundgerüst, nur `/health`. Der Etappenstand steht im `README.md`.
-- Etappe 1 beginnt erst, wenn Etappe 0 bestanden ist (5 echte Downloads auf der Coolify-VM).
+- Etappe 0 ist bestanden. Etappe 1 beginnt erst, wenn der Betreiber sie ausdrücklich freigibt.
 - Nach Etappe 3 ist Schluss. Neue Wünsche werden ein Issue mit Label `idee`, kein Code.
 
 ## Befehle

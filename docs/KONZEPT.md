@@ -79,7 +79,7 @@ Eine Seite mit den letzten Videos, ihrem Status und der Fehlermeldung, falls etw
 
 | Risiko | Umgang |
 |---|---|
-| TikTok blockiert die IP des Servers | **zuerst testen**, davon hängt alles ab. Ausweg: Betrieb im Homelab |
+| TikTok blockiert die IP des Servers | Test am 23.12.2026 bestanden. Falls TikTok später blockiert: Betrieb im Homelab |
 | TikTok ändert etwas, Download bricht | Container neu starten, das aktualisiert yt-dlp |
 | Cloudflare-Proxy trennt lange Anfragen nach rund 100 Sekunden | App antwortet nach spätestens 75 Sekunden, Claude holt das Ergebnis nach. Im Prototyp stehen noch 150 |
 | Foto-Beiträge liefern keine Bilder | in Version 1 nicht enthalten |
@@ -103,9 +103,9 @@ docker run --rm python:3.13-slim sh -c \
   "pip install -q 'yt-dlp[default,curl-cffi]' && yt-dlp -P /tmp 'TIKTOK-LINK'"
 ```
 
-Erscheint kein `ERROR`, kommt die VM an TikTok heran. Danach mit weiteren Links wiederholen, bis 5 geladen sind.
+Erscheint kein `ERROR`, kommt die VM an TikTok heran.
 
-**Stand 23.12.2026:** 1 von 5 Links geladen (3,9 MiB, Kurzlink von `vm.tiktok.com`).
+**Ergebnis 23.12.2026: bestanden.** 5 von 5 Links geladen, das größte Video mit 18 MB. Darunter war ein Kurzlink von `vm.tiktok.com`.
 
 ## 10. Kosten
 
@@ -120,8 +120,7 @@ Keine neuen Kosten, solange die vorhandene VM genug RAM frei hat. Eine größere
 | Anmeldung | OAuth in Clipleser selbst, claude.ai meldet sich darüber an |
 | Videoarten | gesprochene Tipps und Bildschirmaufnahmen |
 
-## 12. Noch offen
+## 12. Geklärt
 
-1. Lässt TikTok die Coolify-VM dauerhaft zu? Der erste Link hat geklappt, vier fehlen noch. (Etappe 0)
-
-Geklärt: Auf der VM sind 8,5 GiB RAM verfügbar, gebraucht werden rund 2 GB.
+1. Lässt TikTok die Coolify-VM zu? Ja, am 23.12.2026 wurden 5 von 5 Links geladen. (Etappe 0)
+2. Sind auf der VM rund 2 GB RAM frei? Ja, 8,5 GiB sind verfügbar.

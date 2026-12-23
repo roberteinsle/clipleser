@@ -8,8 +8,8 @@ Grundgerüst. Die App beantwortet bisher nur `/health`. Download, Transkript, MC
 
 | Etappe | Inhalt | Stand |
 |---|---|---|
-| 0 | Download-Test auf der Coolify-VM | läuft, 1 von 5 Links geladen (23.12.2026) |
-| 1 | OAuth, beide Modi, Deployment | offen, erst nach bestandener Etappe 0 |
+| 0 | Download-Test auf der Coolify-VM | bestanden am 23.12.2026, 5 von 5 Links geladen |
+| 1 | OAuth, beide Modi, Deployment | offen, noch nicht freigegeben |
 | 2 | Connector in claude.ai und Claude Code | offen |
 | 3 | Statusseite | offen, danach ist Schluss |
 
