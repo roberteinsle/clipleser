@@ -4,13 +4,24 @@ version = "0.0.0"
 description = "MCP server that makes TikTok videos readable for Claude"
 requires-python = ">=3.13,<3.14"
 dependencies = [
+    "faster-whisper>=1.2",
+    "mcp>=2.4",
+    "numpy>=2",
+    "pillow>=13.0.0",
+    "pyjwt[crypto]>=2.15",
     "starlette>=1.11",
     "uvicorn>=0.58",
+    "pydantic>=2.12",
+    "httpx2>=2.18",
 ]
 
 [dependency-groups]
+# Lives in its own environment in the image, because it updates itself at every start.
+downloader = [
+    "yt-dlp[curl-cffi,default]>=2026.12.12",
+]
 dev = [
-    "httpx2>=2.18",
+    {include-group = "downloader"},
     "pytest>=9.2",
     "ruff>=0.17",
 ]

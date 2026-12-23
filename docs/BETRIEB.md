@@ -1,0 +1,35 @@
+# Betrieb
+
+## Umgebungsvariablen
+
+| Variable | Pflicht | Bedeutung |
+|---|---|---|
+| `APP_IMAGE` | ja | `ghcr.io/<github-account>/clipleser` |
+| `PUBLIC_URL` | ja | öffentliche Adresse ohne Pfad, `https://clipleser.example.com` |
+| `CF_ACCESS_TEAM_DOMAIN` | ja | Team-Domain von Cloudflare Zero Trust, `team.cloudflareaccess.com` |
+| `CF_ACCESS_AUD` | ja | „Application Audience (AUD) Tag“ der Access-Anwendung |
+| `WHISPER_MODEL` | nein | `small` (Standard) oder `medium` |
+| `APP_TAG` | nein | leer = `latest`, für ein Rollback `sha-…` |
+
+Fehlt eine Pflichtangabe, startet die App nicht.
+
+## Einrichtung
+
+1. **Cloudflare Access:** Self-hosted-Anwendung für `clipleser.example.com/authorize` mit der Policy „Nur Betreiber“. Nur dieser Pfad, sonst kommt Claude nicht durch.
+2. **Coolify:** Docker Compose Empty, Inhalt von `deploy/docker-compose.coolify.yml` einfügen, Variablen setzen, beim Service `app` die Domain `https://clipleser.example.com:8080` eintragen (8080 ist der interne Port), Deploy.
+3. **Prüfen:** `/health` antwortet mit `{"status":"ok"}`, `/mcp` mit 401, `/authorize` zeigt die Cloudflare-Anmeldung.
+4. **Uptime Kuma:** `/health` überwachen.
+5. **Claude:** Connector mit der Adresse `https://clipleser.example.com/mcp` hinzufügen und bestätigen.
+
+Der erste Start lädt das Whisper-Modell (rund 500 MB) in das Volume. Videos, die bis dahin geschickt werden, warten.
+
+## Wenn etwas hakt
+
+| Anzeichen | Lösung |
+|---|---|
+| TikTok lehnt Downloads ab | Container neu starten, das aktualisiert yt-dlp |
+| `/authorize` meldet „Nur über Cloudflare Access erreichbar“ | Access-Anwendung fehlt oder `CF_ACCESS_AUD` stimmt nicht |
+| Claude muss neu verbunden werden | Verbindung in Claude trennen und neu anlegen |
+| Alle Zugänge sofort sperren | `/data/oauth.json` löschen und den Container neu starten |
+
+Eine Verbindung läuft nach 90 Tagen ohne Nutzung ab.

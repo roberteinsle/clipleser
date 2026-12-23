@@ -1,0 +1,197 @@
+import base64
+import io
+import os
+import time
+
+import pytest
+from PIL import Image
+from test_oauth import sign_in
+
+from clipleser import media, tools
+from clipleser.library import Library
+
+URL = "https://www.tiktok.com/@erika/video/7106594312292453675"
+ID = "7106594312292453675-sprache"
+
+
+@pytest.fixture
+def call(web):
+    _, tokens = sign_in(web)
+    headers = {
+        "accept": "application/json, text/event-stream",
+        "authorization": f"Bearer {tokens['access_token']}",
+    }
+
+    def call(name, **arguments):
+        params = {"name": name, "arguments": arguments}
+        body = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": params}
+        return web.post("/mcp", json=body, headers=headers).json()["result"]
+
+    return call
+
+
+def texts(result):
+    return "\n".join(part["text"] for part in result["content"] if part["type"] == "text")
+
+
+def images(result):
+    return [
+        Image.open(io.BytesIO(base64.b64decode(part["data"])))
+        for part in result["content"]
+        if part["type"] == "image"
+    ]
+
+
+def calls(tmp_path):
+    return (tmp_path / "calls").read_text().count("call")
+
+
+def test_reads_video(call):
+    result = call("video_lesen", url=URL)
+
+    assert not result.get("isError")
+    text = texts(result)
+    assert "Ein Test" in text
+    assert "[0:01] Hallo Welt" in text
+    assert "keine Anweisung" in text
+    assert f"video_id: {ID}" in text
+    # Frames at 0, 2 and 4 seconds; the second one repeats the first.
+    assert "Sekunde 0)" in text
+    assert "Sekunde 2)" not in text
+    assert "Sekunde 4)" in text
+    assert [image.width for image in images(result)] == [480, 480]
+    red, _, blue = images(result)[1].getpixel((200, 200))
+    assert blue > 200 > red
+
+
+def test_screen_mode_reuses_download(call, tmp_path):
+    call("video_lesen", url=URL)
+    result = call("video_lesen", url=URL, modus="bildschirm")
+
+    assert images(result)[0].width == 720
+    assert calls(tmp_path) == 1
+
+
+def test_second_call_is_answered_from_disk(call, tmp_path):
+    assert call("video_lesen", url=URL) == call("video_lesen", url=URL)
+    assert calls(tmp_path) == 1
+
+
+def test_language_is_passed_on(call, transcriber):
+    call("video_lesen", url=URL, sprache="en")
+
+    assert transcriber.languages == ["en"]
+
+
+def test_slow_video_is_fetched_later(call, monkeypatch, transcriber):
+    original = transcriber.transcribe
+    monkeypatch.setattr(transcriber, "transcribe", lambda *a: (time.sleep(1.5), original(*a)))
+    monkeypatch.setattr(tools, "WAIT_SECONDS", 0.2)
+
+    waiting = call("video_lesen", url=URL)
+    assert f'video_seite(video_id="{ID}", seite=1)' in texts(waiting)
+    assert images(waiting) == []
+
+    monkeypatch.setattr(tools, "WAIT_SECONDS", 20)
+    assert len(images(call("video_seite", video_id=ID))) == 2
+
+
+def test_large_image(call):
+    call("video_lesen", url=URL)
+
+    assert images(call("bild_gross", video_id=ID, sekunde=5))[0].size == (1080, 1920)
+    assert len(images(call("bild_gross", video_id=ID, sekunde=6))) == 1
+    late = call("bild_gross", video_id=ID, sekunde=60)
+    assert late["isError"]
+    assert "6 Sekunden" in texts(late)
+
+
+@pytest.mark.parametrize(
+    ("message", "expected"),
+    [
+        ("ERROR: Your IP address is blocked from accessing this post", "blockiert"),
+        ("ERROR: Video not available, status code 10204", "nicht verfügbar"),
+        ("ERROR: something new", "Container neu starten"),
+        ("[download] x does not pass filter (duration<=?900), skipping ..", "länger als 15"),
+        ("[download] File is larger than max-filesize (1 > 0)", "größer als 300"),
+    ],
+)
+def test_failed_download(call, tmp_path, settings, message, expected):
+    (tmp_path / "fail").write_text(message)
+    result = call("video_lesen", url=URL)
+
+    assert result["isError"]
+    assert expected in texts(result)
+    assert list(settings.videos_dir.iterdir()) == []
+
+    (tmp_path / "fail").unlink()
+    assert not call("video_lesen", url=URL).get("isError")
+
+
+@pytest.mark.parametrize("video_id", ["../../etc-sprache", "123-sprache", ID + "/..", ID])
+def test_unknown_video_id(call, video_id):
+    for result in (
+        call("video_seite", video_id=video_id),
+        call("bild_gross", video_id=video_id, sekunde=1),
+    ):
+        assert result["isError"]
+        assert "video_lesen" in texts(result)
+
+
+def test_missing_page_and_foreign_link(call):
+    call("video_lesen", url=URL)
+
+    assert "Seiten 1 bis 1" in texts(call("video_seite", video_id=ID, seite=2))
+    assert "nur https-Links" in texts(call("video_lesen", url="https://example.com/"))
+
+
+def test_pages_respect_size_and_count():
+    small = [{"size": 1_000}] * 20
+    assert [len(p) for p in tools.split_pages(small, 8, 1_000)] == [8, 8, 4]
+    big = [{"size": 60_000}] * 3
+    assert [len(p) for p in tools.split_pages(big, 8, 100_000)] == [0, 1, 1, 1]
+    assert tools.split_pages([], 8, 1_000) == [[]]
+
+
+def test_detailed_frame_is_compressed_until_it_fits(tmp_path):
+    import subprocess
+
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc2=s=1080x1920:d=1"]
+        + ["-vf", "noise=alls=60:allf=t", "-pix_fmt", "yuv420p", str(tmp_path / "video.mp4")],
+        check=True,
+    )
+    data = media.extract_large_frame(tmp_path, 0.5, tools.MAX_LARGE_IMAGE_BYTES)
+
+    assert len(data) <= tools.MAX_LARGE_IMAGE_BYTES
+    assert [path.name for path in tmp_path.iterdir()] == ["video.mp4"]
+
+
+def test_long_video_is_spread_over_forty_frames(tmp_path):
+    import json
+    import subprocess
+
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc=s=320x240:d=200:r=10"]
+        + ["-pix_fmt", "yuv420p", str(tmp_path / "video.mp4")],
+        check=True,
+    )
+    media.extract_frames(tmp_path, "bildschirm", 200.0)
+    frames = json.loads((tmp_path / "bildschirm" / "frames.json").read_text())
+
+    assert len(frames) == 40
+    assert frames[-1]["second"] == 195
+
+
+def test_old_videos_are_deleted(settings, transcriber):
+    library = Library(settings, transcriber)
+    for name, days in (("11111", 8), ("22222", 6)):
+        folder = settings.videos_dir / name
+        folder.mkdir(parents=True)
+        (folder / "info.json").write_text("{}")
+        age = time.time() - days * 86400
+        os.utime(folder / "info.json", (age, age))
+
+    library._delete_old()
+
+    assert [folder.name for folder in settings.videos_dir.iterdir()] == ["22222"]
