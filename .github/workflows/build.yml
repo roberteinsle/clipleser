@@ -1,0 +1,127 @@
+# Tests, Sicherheitsprüfungen, Image-Build nach GHCR. Siehe docs/STANDARDS.md → CI.
+name: Build & Push
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '17 4 * * 1'   # wöchentlich: neueste Python-Patches und neue Schwachstellenmeldungen
+  workflow_dispatch:
+    inputs:
+      no_cache:
+        description: 'Ohne Cache bauen (Sicherheits-Update)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - run: pip install uv
+      - run: uv sync --locked
+      - name: Code-Stil (Ruff)
+        run: |
+          uv run ruff format --check
+          uv run ruff check
+      - name: Tests
+        run: uv run pytest
+      - name: Bekannte Schwachstellen
+        run: |
+          uv export --locked --no-dev --no-emit-project -o /tmp/requirements.txt
+          uvx pip-audit --require-hashes --disable-pip -r /tmp/requirements.txt
+
+  build:
+    needs: [test, secrets]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        if: github.event_name != 'pull_request'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=sha,prefix=sha-,format=short
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+
+      - id: sha
+        run: echo "short=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+
+      # Erst lokal bauen und prüfen, dann pushen
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          pull: true
+          no-cache: ${{ inputs.no_cache == true }}
+          build-args: |
+            GIT_SHA=${{ steps.sha.outputs.short }}
+          tags: local/app:check
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Container starten und /health prüfen
+        run: |
+          docker run -d --name check -p 8080:8080 local/app:check
+          curl -fsS --retry 10 --retry-delay 1 --retry-all-errors http://localhost:8080/health
+          docker exec check python --version
+          docker exec check ffmpeg -version | head -1
+          docker rm -f check
+
+      - name: Image-Scan (Trivy)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: local/app:check
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '1'
+
+      - uses: docker/build-push-action@v7
+        if: github.event_name != 'pull_request'
+        with:
+          context: .
+          push: true
+          build-args: |
+            GIT_SHA=${{ steps.sha.outputs.short }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+
+      # Erst aktiv, wenn die Repo-Variable AUTO_DEPLOY=true und die Secrets gesetzt sind (Etappe 1).
+      - name: Coolify-Deploy auslösen
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.AUTO_DEPLOY == 'true'
+        run: |
+          curl -fsS -X POST "${{ secrets.COOLIFY_WEBHOOK }}" \
+            -H "Authorization: Bearer ${{ secrets.COOLIFY_TOKEN }}"

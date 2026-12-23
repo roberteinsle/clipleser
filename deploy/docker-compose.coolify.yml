@@ -1,0 +1,18 @@
+# Wird von Hand in Coolify (Docker Compose Empty) eingefügt. Coolify liest diese Datei nicht aus dem Repo.
+# Nach Änderungen: committen, Inhalt in Coolify einfügen, speichern, Deploy.
+services:
+  app:
+    # APP_IMAGE in Coolify setzen: ghcr.io/<github-account>/clipleser
+    image: ${APP_IMAGE}:${APP_TAG:-latest}
+    pull_policy: always
+    mem_limit: 3g
+    volumes:
+      - clipleser-data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  clipleser-data:

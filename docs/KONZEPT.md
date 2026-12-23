@@ -1,0 +1,127 @@
+# Konzept: Clipleser
+
+Stand: 23.12.2026, Entscheidungen eingearbeitet
+
+Private Adressen, Servernamen und Personennamen sind nach `docs/STANDARDS.md` („Keine persönlichen Daten“) durch Platzhalter ersetzt: `clipleser.example.com` steht für die echte Adresse, „Nur Betreiber“ für die Access-Policy.
+
+## 1. Ziel
+
+Claude kann kein Video ansehen. Die App lädt ein TikTok-Video und gibt Claude den Inhalt so, dass er ihn versteht: Beschreibung, gesprochener Text und Bilder, jeweils mit Zeitangabe.
+
+**Erfolg:** Link in den Chat, ohne Nacharbeit kommt eine brauchbare Zusammenfassung von Bild und Ton zurück. Geprüft an 5 echten Videos.
+
+**Gehört nicht dazu:** Videoarchiv, Benutzerverwaltung, eigene KI-Zusammenfassungen (das macht Claude), Handy-App.
+
+## 2. Ablauf
+
+1. Du schickst Claude einen TikTok-Link, in claude.ai oder Claude Code.
+2. Claude ruft per MCP `video_lesen` auf.
+3. Die App lädt das Video, zieht Bilder und transkribiert den Ton.
+4. Claude bekommt Text und erste Bilder und holt weitere Bilder seitenweise nach.
+5. Bei Code oder kleiner Schrift nutzt Claude den Modus `bildschirm` oder holt ein einzelnes Bild in groß.
+
+## 3. MCP-Werkzeuge
+
+| Werkzeug | Zweck |
+|---|---|
+| `video_lesen(url, sprache, modus)` | Video auswerten, liefert Text und erste Bilder |
+| `video_seite(video_id, seite)` | weitere Bilder oder ein noch laufendes Ergebnis holen |
+| `bild_gross(video_id, sekunde)` | ein Bild in hoher Auflösung |
+
+**Zwei Modi**, weil beide Videoarten vorkommen:
+
+| Modus | Für | Bilder |
+|---|---|---|
+| `sprache` (Standard) | gesprochene Tipps | 480 px breit, wenige Seiten |
+| `bildschirm` | Aufnahmen mit Code oder Oberflächen | 720 px breit, mehr Seiten |
+
+Claude wählt den Modus selbst und kann ein Video im anderen Modus erneut auswerten.
+
+## 4. Technik
+
+| Baustein | Wahl | Grund |
+|---|---|---|
+| Sprache | Python 3.13 | yt-dlp und Whisper sind Python, Laravel bräuchte hier einen zweiten Dienst |
+| MCP | offizielles Python-SDK, Streamable HTTP | von claude.ai und Claude Code unterstützt |
+| Download | yt-dlp | auch in MeTube enthalten |
+| Bilder | ffmpeg | alle 2 Sekunden ein Bild, höchstens 40, fast gleiche fallen weg |
+| Transkript | faster-whisper, Modell `small`, auf der CPU | lokal, kein API-Key |
+| Ablage | Dateien im Docker-Volume | keine Datenbank nötig |
+| Oberfläche | eine Statusseite | siehe Abschnitt 6 |
+
+Ein Container, keine Datenbank, keine Warteschlange als eigener Dienst. Videos werden nacheinander verarbeitet.
+
+## 5. Betrieb
+
+- **Ort:** die Coolify-VM für interne Apps
+- **Adresse:** `clipleser.example.com`, eine Subdomain der vorhandenen Domain, keine neue Domain
+- **Deployment nach Standard:** GitHub → Action baut das Image → GHCR → Coolify-Compose mit `image: ghcr.io/…:latest`
+- **Bedarf:** im Test rund 850 MB RAM, 1,5 GB Image, dazu das Whisper-Modell. Limit 3 GB RAM
+- **Aufbewahrung:** 7 Tage, dann werden Video und Ergebnis gelöscht. Kein Backup nötig
+- **Überwachung:** `/health` in Uptime Kuma
+- **Updates:** yt-dlp aktualisiert sich bei jedem Containerstart
+
+## 6. Statusseite
+
+Eine Seite mit den letzten Videos, ihrem Status und der Fehlermeldung, falls etwas schiefging. Kein Upload, keine Einstellungen. Zugriff über Cloudflare Access mit der Policy „Nur Betreiber“.
+
+## 7. Sicherheit
+
+- **Anmeldung:** Clipleser bringt OAuth selbst mit. Du trägst in claude.ai nur `https://clipleser.example.com/mcp` ein, wirst zur Anmeldung geleitet und bestätigst einmal. Danach erneuert Claude den Zugang selbst.
+- **Kein eigenes Passwort:** Die Bestätigungsseite liegt hinter Cloudflare Access mit „Nur Betreiber“. Die App prüft zusätzlich die Signatur von Cloudflare, damit niemand die Seite am Schutz vorbei aufruft.
+- **Was Access schützt:** nur `/authorize` und die Statusseite. `/mcp`, `/token`, `/register` und `/.well-known/` bleiben für Claude erreichbar und sind über OAuth abgesichert, sonst kommt Claude nicht durch.
+- **Rücksprungadressen:** nur claude.ai und Claude Code auf dem eigenen Rechner.
+- **Erlaubte Links:** nur https und nur TikTok, damit niemand über die App interne Adressen abruft.
+- **Grenzen:** 15 Minuten Länge, 300 MB je Video.
+- **Fremde Inhalte:** Videotext geht als Information an Claude, ausdrücklich nicht als Anweisung.
+
+## 8. Risiken
+
+| Risiko | Umgang |
+|---|---|
+| TikTok blockiert die IP des Servers | **zuerst testen**, davon hängt alles ab. Ausweg: Betrieb im Homelab |
+| TikTok ändert etwas, Download bricht | Container neu starten, das aktualisiert yt-dlp |
+| Cloudflare-Proxy trennt lange Anfragen nach rund 100 Sekunden | App antwortet nach spätestens 75 Sekunden, Claude holt das Ergebnis nach. Im Prototyp stehen noch 150 |
+| Foto-Beiträge liefern keine Bilder | in Version 1 nicht enthalten |
+| Transkript mit Fehlern bei Fachbegriffen | größeres Modell `medium` per Variable |
+
+## 9. Etappen
+
+| Etappe | Inhalt | Fertig, wenn |
+|---|---|---|
+| 0 | Download-Test auf der Coolify-VM | 5 Links laden. Sonst Homelab oder Abbruch |
+| 1 | Repo `clipleser`, OAuth, beide Modi, Deployment | `/health` antwortet, ohne Anmeldung kommt niemand an `/mcp` |
+| 2 | Connector in claude.ai und Claude Code | 5 Videos brauchbar ausgewertet, beide Videoarten dabei |
+| 3 | Statusseite | nur der Betreiber kommt hinein |
+
+Nach Etappe 3 ist Schluss. Weitere Wünsche kommen als Issue mit Label `idee` ins Repo.
+
+**Etappe 0, Befehl auf der VM.** Er lädt das Video wirklich herunter; `--simulate` prüft nur die Metadaten. Die Datei verschwindet mit dem Container.
+
+```bash
+docker run --rm python:3.13-slim sh -c \
+  "pip install -q 'yt-dlp[default,curl-cffi]' && yt-dlp -P /tmp 'TIKTOK-LINK'"
+```
+
+Erscheint kein `ERROR`, kommt die VM an TikTok heran. Danach mit weiteren Links wiederholen, bis 5 geladen sind.
+
+**Stand 23.12.2026:** 1 von 5 Links geladen (3,9 MiB, Kurzlink von `vm.tiktok.com`).
+
+## 10. Kosten
+
+Keine neuen Kosten, solange die vorhandene VM genug RAM frei hat. Eine größere VM nur für diese App lohnt sich nicht.
+
+## 11. Entscheidungen
+
+| Punkt | Entscheidung |
+|---|---|
+| Name | Clipleser |
+| Quellen | nur TikTok |
+| Anmeldung | OAuth in Clipleser selbst, claude.ai meldet sich darüber an |
+| Videoarten | gesprochene Tipps und Bildschirmaufnahmen |
+
+## 12. Noch offen
+
+1. Lässt TikTok die Coolify-VM dauerhaft zu? Der erste Link hat geklappt, vier fehlen noch. (Etappe 0)
+
+Geklärt: Auf der VM sind 8,5 GiB RAM verfügbar, gebraucht werden rund 2 GB.
