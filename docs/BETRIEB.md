@@ -21,6 +21,20 @@ Fehlt eine Pflichtangabe, startet die App nicht.
 4. **Uptime Kuma:** `/health` überwachen.
 5. **Claude:** Connector mit der Adresse `https://clipleser.example.com/mcp` hinzufügen und bestätigen.
 
+## Auto-Deploy
+
+Nach jedem erfolgreichen Build auf `main` stößt die GitHub Action Coolify an. Dafür braucht das Repo unter Settings → Secrets and variables → Actions:
+
+| Name | Art | Wert |
+|---|---|---|
+| `COOLIFY_WEBHOOK` | Secret | „Deploy Webhook“ der Coolify-Ressource (Webhooks) |
+| `COOLIFY_TOKEN` | Secret | Coolify-API-Token, nur mit der Berechtigung `deploy` |
+| `AUTO_DEPLOY` | Variable | `true`, erst nach den beiden Secrets setzen |
+
+Pull Requests lösen nie ein Deployment aus und bekommen die Secrets nicht. Ein Deployment startet den Container neu und bricht laufende Auswertungen ab.
+
+## Erster Start
+
 Der erste Start lädt das Whisper-Modell (rund 500 MB) in das Volume. Videos, die bis dahin geschickt werden, warten.
 
 ## Wenn etwas hakt
