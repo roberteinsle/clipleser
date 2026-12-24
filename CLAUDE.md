@@ -8,7 +8,7 @@ Die gemeinsamen Standards oben gelten, soweit sie nicht Laravel, PHP oder Postgr
 
 ## Projekt
 
-- Sichtbarkeit: privat
+- Sichtbarkeit: öffentlich, Lizenz AGPL-3.0
 - Der Etappenstand steht im `README.md`.
 - Nach Etappe 3 ist Schluss. Neue Wünsche werden ein Issue mit Label `idee`, kein Code.
 
