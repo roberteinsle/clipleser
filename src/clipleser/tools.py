@@ -105,7 +105,7 @@ def page_note(video_id: str, page: int, sizes: list[int]) -> str:
         f"{len(sizes)}. Hole sie vor der Antwort, wenn im Bild mehr steckt als im gesprochenen "
         "Text, etwa Schritte, Oberflächen, Code, Texteinblendungen oder gezeigte Produkte, oder "
         "wenn kaum gesprochen wird. Sage sonst dazu, dass du nur einen Teil der Bilder gesehen "
-        "hast."
+        "hast. Ist kleine Schrift unscharf, hole das Bild mit bild_gross."
     )
 
 

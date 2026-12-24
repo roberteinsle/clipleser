@@ -196,7 +196,7 @@ def test_long_video_is_spread_over_forty_frames(tmp_path):
         check=True,
     )
     media.extract_frames(tmp_path, "bildschirm", 200.0)
-    frames = json.loads((tmp_path / "bildschirm" / "images.json").read_text())
+    frames = json.loads((tmp_path / "bildschirm" / media.FRAMES_FILE).read_text())
 
     assert len(frames) == 40
     assert frames[-1]["second"] == 195
@@ -220,12 +220,12 @@ def test_busy_images_are_compressed_more(tmp_path):
         finally:
             media.MODES["bildschirm"] = normal
         folder = tmp_path / "bildschirm"
-        frames = json.loads((folder / "images.json").read_text())
+        frames = json.loads((folder / media.FRAMES_FILE).read_text())
         assert {f["file"] for f in frames} == {p.name for p in folder.glob("*.webp")}
         sizes.append(sum(frame["size"] for frame in frames))
-        (folder / "images.json").unlink()
+        (folder / media.FRAMES_FILE).unlink()
 
-    assert sizes[1] < sizes[0] / 2
+    assert sizes[1] < sizes[0]
 
 
 def test_old_videos_are_deleted(settings, transcriber):

@@ -22,7 +22,8 @@ Mode = Literal["sprache", "bildschirm"]
 FRAME_INTERVAL = 2.0
 MAX_FRAMES = 40
 THUMBNAIL_SIDE = 96
-COMPACT_QUALITY = 5
+# Raise the number when the image settings change, then stored videos get new images.
+FRAMES_FILE = "images-2.json"
 DOWNLOAD_TIMEOUT = 300
 FFMPEG_TIMEOUT = 300
 
@@ -34,18 +35,30 @@ class ModeOptions:
     # Typing on a screen changes few pixels, so that mode is far more sensitive.
     min_difference: float
     images_per_page: int
-    # WebP quality. Images above max_bytes are taken in COMPACT_QUALITY instead, otherwise a few
-    # busy ones (grass, crowds) would leave room for a single image per answer.
+    # WebP quality. Images above max_bytes are taken in compact_quality instead, otherwise a few
+    # busy ones (grass, crowds) would leave room for a single image per answer. On screens the
+    # limit is high enough for a page full of code, which has to stay readable.
     quality: int
     max_bytes: int
+    compact_quality: int
 
 
 MODES: dict[Mode, ModeOptions] = {
     "sprache": ModeOptions(
-        width=480, min_difference=3.0, images_per_page=8, quality=25, max_bytes=16_000
+        width=480,
+        min_difference=3.0,
+        images_per_page=8,
+        quality=25,
+        max_bytes=16_000,
+        compact_quality=5,
     ),
     "bildschirm": ModeOptions(
-        width=720, min_difference=0.5, images_per_page=6, quality=40, max_bytes=32_000
+        width=720,
+        min_difference=0.5,
+        images_per_page=6,
+        quality=40,
+        max_bytes=45_000,
+        compact_quality=15,
     ),
 }
 
@@ -186,9 +199,9 @@ def probe(video: Path) -> tuple[float, bool]:
 
 
 def extract_frames(folder: Path, mode: Mode, duration: float) -> None:
-    """Create <mode>/images.json with one entry per kept frame."""
+    """Create FRAMES_FILE in the folder of the mode, with one entry per kept frame."""
     target = folder / mode
-    if (target / "images.json").exists():
+    if (target / FRAMES_FILE).exists():
         return
     target.mkdir(exist_ok=True)
     for leftover in target.iterdir():
@@ -208,7 +221,7 @@ def extract_frames(folder: Path, mode: Mode, duration: float) -> None:
             + ["-map", "[image]", *limit, "-c:v", "libwebp"]
             + ["-quality", str(options.quality), str(target / "%03d.webp")]
             + ["-map", "[compact]", *limit, "-c:v", "libwebp"]
-            + ["-quality", str(COMPACT_QUALITY), str(target / "compact-%03d.webp")]
+            + ["-quality", str(options.compact_quality), str(target / "compact-%03d.webp")]
             + ["-map", "[thumbnail]", *limit, "-f", "rawvideo", str(thumbnails)]
         )
         grey = np.fromfile(thumbnails, dtype=np.uint8).reshape(-1, THUMBNAIL_SIDE**2)
@@ -234,7 +247,7 @@ def extract_frames(folder: Path, mode: Mode, duration: float) -> None:
         kept.append(
             {"file": path.name, "second": round(index * interval, 1), "size": path.stat().st_size}
         )
-    write_json(target / "images.json", kept)
+    write_json(target / FRAMES_FILE, kept)
 
 
 def extract_large_frame(folder: Path, second: float, max_bytes: int) -> bytes:

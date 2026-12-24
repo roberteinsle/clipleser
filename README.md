@@ -86,8 +86,8 @@ Danach genügt eine Nachricht wie „Fass mir dieses Video zusammen“ mit dem L
 | Etappe | Inhalt | Stand |
 |---|---|---|
 | 0 | Download-Test auf dem Server | bestanden am 23.12.2026, 5 von 5 Links geladen |
-| 1 | OAuth, beide Modi, Deployment | gebaut, Deployment offen |
-| 2 | Verbindung mit claude.ai und Claude Code, 5 Videos geprüft | offen |
+| 1 | OAuth, beide Modi, Deployment | fertig am 24.12.2026 |
+| 2 | Verbindung mit claude.ai und Claude Code, 5 Videos geprüft | bestanden am 24.12.2026 |
 | 3 | Statusseite | offen, danach ist Schluss |
 
 Clipleser bleibt bewusst klein. Ziel, Entscheidungen und Grenzen stehen im [Konzept](docs/KONZEPT.md).
