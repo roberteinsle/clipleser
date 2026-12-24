@@ -47,7 +47,7 @@ class Library:
         folder = self.folder(tiktok_id)
         return all(
             (folder / name).exists()
-            for name in ("info.json", "transcript.json", f"{mode}/frames.json")
+            for name in ("info.json", "transcript.json", f"{mode}/images.json")
         )
 
     def read(self, video_id: str) -> tuple[dict, dict, list[dict]]:
@@ -57,7 +57,7 @@ class Library:
         try:
             info, transcript, frames = (
                 json.loads((folder / name).read_text(encoding="utf-8"))
-                for name in ("info.json", "transcript.json", f"{mode}/frames.json")
+                for name in ("info.json", "transcript.json", f"{mode}/images.json")
             )
         except FileNotFoundError:
             raise VideoError(

@@ -17,14 +17,14 @@ Claude kann kein Video ansehen. Die App lädt ein TikTok-Video und gibt Claude d
 1. Du schickst Claude einen TikTok-Link, in claude.ai oder Claude Code.
 2. Claude ruft per MCP `video_lesen` auf.
 3. Die App lädt das Video, zieht Bilder und transkribiert den Ton.
-4. Claude bekommt Text und erste Bilder und holt weitere Bilder seitenweise nach.
+4. Claude bekommt den Text und Bilder aus dem ganzen Video. Weitere Bilder dazwischen holt es seitenweise nach.
 5. Bei Code oder kleiner Schrift nutzt Claude den Modus `bildschirm` oder holt ein einzelnes Bild in groß.
 
 ## 3. MCP-Werkzeuge
 
 | Werkzeug | Zweck |
 |---|---|
-| `video_lesen(url, sprache, modus)` | Video auswerten, liefert Text und erste Bilder |
+| `video_lesen(url, sprache, modus)` | Video auswerten, liefert Text und Bilder aus dem ganzen Video |
 | `video_seite(video_id, seite)` | weitere Bilder oder ein noch laufendes Ergebnis holen |
 | `bild_gross(video_id, sekunde)` | ein Bild in hoher Auflösung |
 

@@ -2,6 +2,7 @@
 
 import json
 import logging
+import re
 import subprocess
 import wave
 from dataclasses import dataclass
@@ -32,11 +33,13 @@ class ModeOptions:
     # Typing on a screen changes few pixels, so that mode is far more sensitive.
     min_difference: float
     images_per_page: int
+    # WebP quality. It decides how many images fit into one answer.
+    quality: int
 
 
 MODES: dict[Mode, ModeOptions] = {
-    "sprache": ModeOptions(width=480, min_difference=3.0, images_per_page=8),
-    "bildschirm": ModeOptions(width=720, min_difference=0.5, images_per_page=6),
+    "sprache": ModeOptions(width=480, min_difference=3.0, images_per_page=8, quality=25),
+    "bildschirm": ModeOptions(width=720, min_difference=0.5, images_per_page=6, quality=40),
 }
 
 
@@ -145,8 +148,12 @@ def _download_error(output: str) -> str:
         return "TikTok zeigt dieses Video nur angemeldeten Nutzern. Clipleser kommt nicht heran."
     if "ip address is blocked" in lowered:
         return "TikTok blockiert den Server für dieses Video."
-    if "not available" in lowered or "unavailable" in lowered or "status code 10204" in lowered:
-        return "Das Video ist nicht verfügbar. Vielleicht wurde es gelöscht."
+    # "Requested format is not available" is a yt-dlp problem, not a missing video.
+    missing = "not available" in lowered or "unavailable" in lowered
+    if missing and "requested format" not in lowered:
+        code = re.search(r"status code (\d+)", lowered)
+        reason = f" (TikTok-Code {code[1]})" if code else ""
+        return f"TikTok meldet: Video nicht verfügbar{reason}. Vielleicht wurde es gelöscht."
     return (
         "TikTok hat den Download abgelehnt. Hilft ein zweiter Versuch nicht, "
         "den Container neu starten: Das aktualisiert yt-dlp."
@@ -172,12 +179,12 @@ def probe(video: Path) -> tuple[float, bool]:
 
 
 def extract_frames(folder: Path, mode: Mode, duration: float) -> None:
-    """Create <mode>/frames.json with one entry per kept frame."""
+    """Create <mode>/images.json with one entry per kept frame."""
     target = folder / mode
-    if (target / "frames.json").exists():
+    if (target / "images.json").exists():
         return
     target.mkdir(exist_ok=True)
-    for leftover in target.glob("*.jpg"):
+    for leftover in target.iterdir():
         leftover.unlink()
     options = MODES[mode]
     interval = max(FRAME_INTERVAL, duration / MAX_FRAMES)
@@ -191,7 +198,8 @@ def extract_frames(folder: Path, mode: Mode, duration: float) -> None:
     try:
         _ffmpeg(
             ["-i", str(folder / "video.mp4"), "-an", "-filter_complex", filters]
-            + ["-map", "[image]", *limit, "-q:v", "6", str(target / "%03d.jpg")]
+            + ["-map", "[image]", *limit, "-c:v", "libwebp"]
+            + ["-quality", str(options.quality), str(target / "%03d.webp")]
             + ["-map", "[thumbnail]", *limit, "-f", "rawvideo", str(thumbnails)]
         )
         grey = np.fromfile(thumbnails, dtype=np.uint8).reshape(-1, THUMBNAIL_SIDE**2)
@@ -200,7 +208,7 @@ def extract_frames(folder: Path, mode: Mode, duration: float) -> None:
 
     kept = []
     previous: np.ndarray | None = None
-    images = sorted(target.glob("*.jpg"))
+    images = sorted(target.glob("*.webp"))
     for index, (path, thumbnail) in enumerate(zip(images, grey.astype(np.int16), strict=True)):
         if previous is not None:
             difference = np.abs(thumbnail - previous).mean()
@@ -211,7 +219,7 @@ def extract_frames(folder: Path, mode: Mode, duration: float) -> None:
         kept.append(
             {"file": path.name, "second": round(index * interval, 1), "size": path.stat().st_size}
         )
-    write_json(target / "frames.json", kept)
+    write_json(target / "images.json", kept)
 
 
 def extract_large_frame(folder: Path, second: float, max_bytes: int) -> bytes:

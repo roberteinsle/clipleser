@@ -110,7 +110,8 @@ def test_large_image(call):
     ("message", "expected"),
     [
         ("ERROR: Your IP address is blocked from accessing this post", "blockiert"),
-        ("ERROR: Video not available, status code 10204", "nicht verfügbar"),
+        ("ERROR: Video not available, status code 10204", "TikTok-Code 10204"),
+        ("ERROR: Requested format is not available", "Container neu starten"),
         ("ERROR: something new", "Container neu starten"),
         ("[download] x does not pass filter (duration<=?900), skipping ..", "länger als 15"),
         ("[download] File is larger than max-filesize (1 > 0)", "größer als 300"),
@@ -147,10 +148,27 @@ def test_missing_page_and_foreign_link(call):
 
 def test_pages_respect_size_and_count():
     small = [{"size": 1_000}] * 20
-    assert [len(p) for p in tools.split_pages(small, 8, 1_000)] == [8, 8, 4]
+    assert [len(p) for p in tools.split_pages(small, 8, 1_000)] == [7, 7, 6]
     big = [{"size": 60_000}] * 3
+    assert [len(p) for p in tools.split_pages(big, 8, 1_000)] == [1, 1, 1]
     assert [len(p) for p in tools.split_pages(big, 8, 100_000)] == [0, 1, 1, 1]
     assert tools.split_pages([], 8, 1_000) == [[]]
+
+
+def test_first_page_covers_the_whole_video():
+    frames = [{"size": 1_000, "second": second} for second in range(0, 80, 2)]
+    pages = tools.split_pages(frames, 8, 1_000)
+
+    assert [frame["second"] for frame in pages[0]] == [0, 10, 20, 30, 40, 50, 60, 70]
+    assert sorted(frame["second"] for page in pages for frame in page) == list(range(0, 80, 2))
+
+
+def test_first_page_says_what_is_missing():
+    note = tools.page_note(ID, 1, [8, 8, 4])
+
+    assert "8 von 20 Bildern" in note
+    assert f'video_seite(video_id="{ID}", seite=N) mit N von 2 bis 3' in note
+    assert "alle Bilder" in tools.page_note(ID, 1, [4])
 
 
 def test_detailed_frame_is_compressed_until_it_fits(tmp_path):
@@ -177,7 +195,7 @@ def test_long_video_is_spread_over_forty_frames(tmp_path):
         check=True,
     )
     media.extract_frames(tmp_path, "bildschirm", 200.0)
-    frames = json.loads((tmp_path / "bildschirm" / "frames.json").read_text())
+    frames = json.loads((tmp_path / "bildschirm" / "images.json").read_text())
 
     assert len(frames) == 40
     assert frames[-1]["second"] == 195
