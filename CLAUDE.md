@@ -29,8 +29,9 @@ uv run ruff format && uv run ruff check                 # Code-Stil
 | `links.py` | lässt nur TikTok zu, löst Kurzlinks auf |
 | `media.py` | yt-dlp, ffmpeg, Whisper |
 | `library.py` | Ablage, Reihenfolge, Löschen nach 7 Tagen |
+| `history.py` | merkt sich die letzten Videos für die Statusseite |
 | `tools.py` | die drei MCP-Werkzeuge und der Text für Claude |
-| `oauth.py`, `access.py`, `web.py` | Anmeldung, Cloudflare-Signatur, Bestätigungsseite, Rate-Limits |
+| `oauth.py`, `access.py`, `web.py` | Anmeldung, Cloudflare-Signatur, Bestätigungs- und Statusseite, Rate-Limits |
 
 ## Regeln, die man leicht bricht
 

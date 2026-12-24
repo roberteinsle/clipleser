@@ -3,16 +3,19 @@
 import html
 import time
 from collections import deque
+from datetime import datetime
 from typing import ClassVar
 from urllib.parse import urlsplit
+from zoneinfo import ZoneInfo
 
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.requests import Request
 from starlette.responses import HTMLResponse, PlainTextResponse, RedirectResponse, Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from clipleser import access
+from clipleser import access, history
 from clipleser.access import AccessVerifier
+from clipleser.library import Library, parse_video_id
 from clipleser.oauth import CONFIRM_PATH, LOOPBACK_HOSTS, OAuthProvider
 
 # form-action also applies to the redirect that follows the form, so Claude has to be listed.
@@ -28,6 +31,14 @@ SECURITY_HEADERS = {
     # Not "no-referrer": browsers would then send "Origin: null" with the approval form.
     "Referrer-Policy": "same-origin",
 }
+
+
+TIME_ZONE = ZoneInfo("Europe/Berlin")
+STATUS_PATH = "/status"
+# Everything below these paths needs a valid Cloudflare Access signature.
+PROTECTED = ("/authorize", STATUS_PATH)
+SYMBOLS = {history.WAITING: "…", history.RUNNING: "▶", history.DONE: "✓", history.FAILED: "✗"}
+REFRESH = '<meta http-equiv="refresh" content="10">'
 
 
 class SecurityHeaders:
@@ -82,14 +93,14 @@ class RateLimit:
 
 
 class RequireAccess:
-    """Everything below /authorize needs a valid Cloudflare Access signature."""
+    """Lets nobody reach the protected paths without going through Cloudflare Access."""
 
     def __init__(self, app: ASGIApp, verifier: AccessVerifier) -> None:
         self.app = app
         self._verifier = verifier
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] == "http" and scope["path"].startswith("/authorize"):
+        if scope["type"] == "http" and scope["path"].startswith(PROTECTED):
             token = Headers(scope=scope).get(access.HEADER)
             if not await self._verifier.is_valid(token):
                 response = PlainTextResponse("Nur über Cloudflare Access erreichbar", 403)
@@ -102,6 +113,7 @@ PAGE = """<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+{head}
 <title>Clipleser</title>
 <style>
 :root {{ color-scheme: light dark; }}
@@ -111,6 +123,11 @@ h1 {{ font-size: 1.5rem; }}
 form {{ display: flex; gap: .75rem; margin-top: 2rem; }}
 button {{ font: inherit; padding: .75rem 1.25rem; border-radius: .5rem; border: 1px solid;
   cursor: pointer; }}
+ul {{ list-style: none; padding: 0; }}
+li {{ padding: 1rem 0; border-top: 1px solid color-mix(in srgb, currentColor 25%, transparent); }}
+li p {{ margin: .25rem 0 0; overflow-wrap: anywhere; }}
+li a {{ color: inherit; display: inline-block; padding: .6rem 0; }}
+small {{ font-size: .9rem; }}
 button[value=ja] {{ background: #1f5fbf; border-color: #1f5fbf; color: #fff; }}
 </style>
 </head>
@@ -121,8 +138,9 @@ button[value=ja] {{ background: #1f5fbf; border-color: #1f5fbf; color: #fff; }}
 """
 
 
-def _page(body: str, status: int = 200) -> Response:
-    return HTMLResponse(PAGE.format(body=body), status, {"Cache-Control": "no-store"})
+def _page(body: str, status: int = 200, head: str = "") -> Response:
+    content = PAGE.format(body=body, head=head)
+    return HTMLResponse(content, status, {"Cache-Control": "no-store"})
 
 
 def _expired() -> Response:
@@ -162,4 +180,40 @@ async def confirm(request: Request, provider: OAuthProvider, public_url: str) ->
         f'<input type="hidden" name="request" value="{html.escape(request_id)}">'
         '<button name="antwort" value="ja">Verbinden</button>'
         '<button name="antwort" value="nein">Ablehnen</button></form>'
+    )
+
+
+def _status_entry(video_id: str, entry: dict) -> str:
+    tiktok_id, mode = parse_video_id(video_id)
+    when = datetime.fromtimestamp(entry["time"], TIME_ZONE).strftime("%d.%m.%Y, %H:%M Uhr")
+    facts = [when, f"Modus {mode}"]
+    if "seconds" in entry:
+        facts.append(f"Dauer der Auswertung: {entry['seconds']} s")
+    lines = [f"<strong>{SYMBOLS[entry['state']]} {entry['state'].capitalize()}</strong>"]
+    if entry.get("error"):
+        lines.append(f"<p>{html.escape(entry['error'])}</p>")
+    title = ": ".join(filter(None, [entry.get("uploader"), entry.get("description")]))
+    if title:
+        lines.append(f"<p>{html.escape(title)}</p>")
+    lines.append(f"<p><small>{' · '.join(facts)}</small></p>")
+    lines.append(
+        f'<a href="https://www.tiktok.com/@_/video/{tiktok_id}" rel="noreferrer">'
+        "Video bei TikTok öffnen</a>"
+    )
+    return f"<li>{''.join(lines)}</li>"
+
+
+def status(library: Library, retention_days: int) -> Response:
+    entries = library.history.latest()
+    if not entries:
+        return _page(
+            "<h1>Clipleser</h1><p>Noch keine Videos. Schick Claude einen TikTok-Link, dann "
+            "erscheint er hier.</p>"
+        )
+    busy = any(entry["state"] in (history.WAITING, history.RUNNING) for _, entry in entries)
+    items = "".join(_status_entry(video_id, entry) for video_id, entry in entries)
+    return _page(
+        f"<h1>Letzte Videos</h1><p>Einträge verschwinden nach {retention_days} Tagen.</p>"
+        f"<ul>{items}</ul>",
+        head=REFRESH if busy else "",
     )

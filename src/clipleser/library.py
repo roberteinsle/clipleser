@@ -9,14 +9,16 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from clipleser import media
+from clipleser import history, media
 from clipleser.config import Settings
 from clipleser.errors import VideoError
+from clipleser.history import History
 from clipleser.media import MODES, Mode
 
 logger = logging.getLogger(__name__)
 
 MAX_WAITING = 10
+UNEXPECTED = "Bei der Auswertung ist ein unerwarteter Fehler aufgetreten."
 _VIDEO_ID = re.compile(r"(\d{5,25})-(sprache|bildschirm)", re.ASCII)
 
 
@@ -35,6 +37,7 @@ class Library:
     def __init__(self, settings: Settings, transcriber: media.Transcriber | None = None) -> None:
         self._settings = settings
         self._transcriber = transcriber or media.Transcriber(settings)
+        self.history = History(settings.history_file)
         # One thread: videos are processed one after the other, and nothing else touches the files.
         self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="video")
         self._jobs: dict[str, asyncio.Future[None]] = {}
@@ -72,6 +75,8 @@ class Library:
         if job is None or job.done():
             if sum(not other.done() for other in self._jobs.values()) >= MAX_WAITING:
                 raise VideoError("Es warten schon zu viele Videos. Bitte später erneut versuchen.")
+            if not (self.is_ready(video_id) and self.history.is_done(video_id)):
+                self.history.record(video_id, history.WAITING)
             loop = asyncio.get_running_loop()
             job = loop.run_in_executor(self._executor, self._process, tiktok_id, mode, language)
             # Without this, asyncio complains about errors nobody asked for.
@@ -92,7 +97,7 @@ class Library:
         if isinstance(error, VideoError):
             raise error
         if error is not None:
-            raise VideoError("Bei der Auswertung ist ein unerwarteter Fehler aufgetreten.")
+            raise VideoError(UNEXPECTED)
         return True
 
     def is_running(self, video_id: str) -> bool:
@@ -110,21 +115,36 @@ class Library:
 
     def _process(self, tiktok_id: str, mode: Mode, language: str | None) -> None:
         folder = self.folder(tiktok_id)
+        video_id = make_video_id(tiktok_id, mode)
+        repeated = self.is_ready(video_id) and self.history.is_done(video_id)
+        if not repeated:
+            self.history.record(video_id, history.RUNNING)
         started = time.monotonic()
         try:
             media.download(tiktok_id, folder, self._settings)
             info = json.loads((folder / "info.json").read_text(encoding="utf-8"))
             media.extract_frames(folder, mode, info["duration"])
             self._transcriber.transcribe(folder, language, info["has_audio"])
-        except VideoError:
+        except VideoError as error:
+            self.history.record(video_id, history.FAILED, error=str(error))
             raise
         except Exception:
+            self.history.record(video_id, history.FAILED, error=UNEXPECTED)
             logger.exception("Processing %s failed", tiktok_id)
             raise
         finally:
             if folder.exists() and not (folder / "info.json").exists():
                 shutil.rmtree(folder, ignore_errors=True)
-        logger.info("Processed %s (%s) in %.0f s", tiktok_id, mode, time.monotonic() - started)
+        seconds = time.monotonic() - started
+        if not repeated:
+            self.history.record(
+                video_id,
+                history.DONE,
+                uploader=info["uploader"],
+                description=info["description"][:200],
+                seconds=round(seconds),
+            )
+        logger.info("Processed %s (%s) in %.0f s", tiktok_id, mode, seconds)
 
     def _load_model(self) -> None:
         try:
@@ -134,6 +154,7 @@ class Library:
 
     def _delete_old(self) -> None:
         limit = time.time() - self._settings.retention_days * 86400
+        self.history.delete_before(limit)
         for folder in self._settings.videos_dir.glob("*"):
             info = folder / "info.json"
             if (info if info.exists() else folder).stat().st_mtime < limit:

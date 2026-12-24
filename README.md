@@ -56,7 +56,7 @@ Clipleser läuft als fertiges Docker-Image (`ghcr.io/roberteinsle/clipleser`), o
 
 So geht's, ausführlich in **[docs/BETRIEB.md](docs/BETRIEB.md)**:
 
-1. In Cloudflare Access eine Anwendung für `clipleser.example.com/authorize` anlegen, zu der nur du Zugang hast.
+1. In Cloudflare Access eine Anwendung für `clipleser.example.com/authorize` und `clipleser.example.com/status` anlegen, zu der nur du Zugang hast.
 2. In Coolify die [Compose-Datei](deploy/docker-compose.coolify.yml) einfügen, Umgebungsvariablen und Domain eintragen, Deploy.
 3. Prüfen, ob `https://clipleser.example.com/health` mit `{"status":"ok"}` antwortet.
 
@@ -88,7 +88,7 @@ Danach genügt eine Nachricht wie „Fass mir dieses Video zusammen“ mit dem L
 | 0 | Download-Test auf dem Server | bestanden am 23.12.2026, 5 von 5 Links geladen |
 | 1 | OAuth, beide Modi, Deployment | fertig am 24.12.2026 |
 | 2 | Verbindung mit claude.ai und Claude Code, 5 Videos geprüft | bestanden am 24.12.2026 |
-| 3 | Statusseite | offen, danach ist Schluss |
+| 3 | Statusseite | fertig am 24.12.2026, damit ist Schluss |
 
 Clipleser bleibt bewusst klein. Ziel, Entscheidungen und Grenzen stehen im [Konzept](docs/KONZEPT.md).
 

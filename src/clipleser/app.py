@@ -19,7 +19,14 @@ from clipleser.config import Settings
 from clipleser.library import Library
 from clipleser.oauth import CONFIRM_PATH, SCOPE, OAuthProvider
 from clipleser.tools import INSTRUCTIONS, register_tools
-from clipleser.web import RateLimit, RequireAccess, SecurityHeaders, confirm
+from clipleser.web import (
+    STATUS_PATH,
+    RateLimit,
+    RequireAccess,
+    SecurityHeaders,
+    confirm,
+    status,
+)
 
 
 def create_app(
@@ -61,6 +68,10 @@ def create_app(
     @server.custom_route(CONFIRM_PATH, methods=["GET", "POST"])
     async def confirm_page(request: Request) -> Response:
         return await confirm(request, provider, settings.public_url)
+
+    @server.custom_route(STATUS_PATH, methods=["GET"])
+    async def status_page(_request: Request) -> Response:
+        return status(library, settings.retention_days)
 
     app = server.streamable_http_app(
         stateless_http=True,

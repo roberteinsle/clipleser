@@ -36,6 +36,10 @@ class Settings:
         return self.data_dir / "oauth.json"
 
     @property
+    def history_file(self) -> Path:
+        return self.data_dir / "history.json"
+
+    @property
     def videos_dir(self) -> Path:
         return self.data_dir / "videos"
 

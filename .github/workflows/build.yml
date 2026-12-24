@@ -112,6 +112,7 @@ jobs:
             || { docker logs check; exit 1; }
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:8080/mcp)" = 401
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/authorize)" = 403
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/status)" = 403
           docker logs check
           docker exec check python --version
           docker exec check yt-dlp --version
