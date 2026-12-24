@@ -25,7 +25,8 @@ SECURITY_HEADERS = {
     "Strict-Transport-Security": "max-age=31536000",
     "X-Frame-Options": "DENY",
     "X-Content-Type-Options": "nosniff",
-    "Referrer-Policy": "no-referrer",
+    # Not "no-referrer": browsers would then send "Origin: null" with the approval form.
+    "Referrer-Policy": "same-origin",
 }
 
 
@@ -66,11 +67,12 @@ class RateLimit:
 
     def _is_over_limit(self, key: tuple[str, str]) -> bool:
         now = time.monotonic()
-        if key not in self._hits and len(self._hits) >= self.MAX_VISITORS:
-            self._hits = {k: v for k, v in self._hits.items() if v and v[-1] > now - 60}
-            if len(self._hits) >= self.MAX_VISITORS:
-                return True
-        hits = self._hits.setdefault(key, deque())
+        # Reinserting keeps the dict sorted by last visit. The longest absent visitor is dropped
+        # when it is full, so a flood of addresses cannot lock everybody else out.
+        hits = self._hits.pop(key, None) or deque()
+        if len(self._hits) >= self.MAX_VISITORS:
+            del self._hits[next(iter(self._hits))]
+        self._hits[key] = hits
         while hits and hits[0] <= now - 60:
             hits.popleft()
         if len(hits) >= self.LIMITS.get(key[0], self.DEFAULT):

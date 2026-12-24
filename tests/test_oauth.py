@@ -273,6 +273,21 @@ def test_health_and_unknown_paths(web):
     assert web.get("/health").headers["x-frame-options"] == "DENY"
 
 
+def test_browsers_send_the_origin_with_the_approval_form(web):
+    # With "no-referrer" they send "Origin: null", and every approval would be refused.
+    assert web.get("/health").headers["referrer-policy"] == "same-origin"
+
+
+def test_many_visitors_do_not_lock_out_others(web, monkeypatch):
+    monkeypatch.setattr("clipleser.web.RateLimit.MAX_VISITORS", 3)
+    codes = [
+        web.get("/authorize", headers={"cf-connecting-ip": f"192.0.2.{i}"}).status_code
+        for i in range(10)
+    ]
+
+    assert codes == [403] * 10
+
+
 def test_foreign_host_header_is_refused(web):
     _, tokens = sign_in(web)
     headers = {"authorization": f"Bearer {tokens['access_token']}", "host": "evil.example.com"}
