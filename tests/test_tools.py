@@ -1,4 +1,5 @@
 import base64
+import dataclasses
 import io
 import os
 import time
@@ -199,6 +200,32 @@ def test_long_video_is_spread_over_forty_frames(tmp_path):
 
     assert len(frames) == 40
     assert frames[-1]["second"] == 195
+
+
+def test_busy_images_are_compressed_more(tmp_path):
+    import json
+    import subprocess
+
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc2=s=720x1280:d=4:r=5"]
+        + ["-vf", "noise=alls=40:allf=t", "-pix_fmt", "yuv420p", str(tmp_path / "video.mp4")],
+        check=True,
+    )
+    normal = media.MODES["bildschirm"]
+    sizes = []
+    for max_bytes in (10_000_000, 1):
+        media.MODES["bildschirm"] = dataclasses.replace(normal, max_bytes=max_bytes)
+        try:
+            media.extract_frames(tmp_path, "bildschirm", 4.0)
+        finally:
+            media.MODES["bildschirm"] = normal
+        folder = tmp_path / "bildschirm"
+        frames = json.loads((folder / "images.json").read_text())
+        assert {f["file"] for f in frames} == {p.name for p in folder.glob("*.webp")}
+        sizes.append(sum(frame["size"] for frame in frames))
+        (folder / "images.json").unlink()
+
+    assert sizes[1] < sizes[0] / 2
 
 
 def test_old_videos_are_deleted(settings, transcriber):

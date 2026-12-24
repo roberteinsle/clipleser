@@ -44,7 +44,7 @@ Claude wählt den Modus selbst und kann ein Video im anderen Modus erneut auswer
 | Sprache | Python 3.13 | yt-dlp und Whisper sind Python, Laravel bräuchte hier einen zweiten Dienst |
 | MCP | offizielles Python-SDK, Streamable HTTP | von claude.ai und Claude Code unterstützt |
 | Download | yt-dlp | auch in MeTube enthalten |
-| Bilder | ffmpeg | alle 2 Sekunden ein Bild, höchstens 40, fast gleiche fallen weg |
+| Bilder | ffmpeg | alle 2 Sekunden ein Bild, höchstens 40, fast gleiche fallen weg, detailreiche werden stärker komprimiert |
 | Transkript | faster-whisper, Modell `small`, auf der CPU | lokal, kein API-Key |
 | Ablage | Dateien im Docker-Volume | keine Datenbank nötig |
 | Oberfläche | eine Statusseite | siehe Abschnitt 6 |

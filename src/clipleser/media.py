@@ -22,6 +22,7 @@ Mode = Literal["sprache", "bildschirm"]
 FRAME_INTERVAL = 2.0
 MAX_FRAMES = 40
 THUMBNAIL_SIDE = 96
+COMPACT_QUALITY = 5
 DOWNLOAD_TIMEOUT = 300
 FFMPEG_TIMEOUT = 300
 
@@ -33,13 +34,19 @@ class ModeOptions:
     # Typing on a screen changes few pixels, so that mode is far more sensitive.
     min_difference: float
     images_per_page: int
-    # WebP quality. It decides how many images fit into one answer.
+    # WebP quality. Images above max_bytes are taken in COMPACT_QUALITY instead, otherwise a few
+    # busy ones (grass, crowds) would leave room for a single image per answer.
     quality: int
+    max_bytes: int
 
 
 MODES: dict[Mode, ModeOptions] = {
-    "sprache": ModeOptions(width=480, min_difference=3.0, images_per_page=8, quality=25),
-    "bildschirm": ModeOptions(width=720, min_difference=0.5, images_per_page=6, quality=40),
+    "sprache": ModeOptions(
+        width=480, min_difference=3.0, images_per_page=8, quality=25, max_bytes=16_000
+    ),
+    "bildschirm": ModeOptions(
+        width=720, min_difference=0.5, images_per_page=6, quality=40, max_bytes=32_000
+    ),
 }
 
 
@@ -191,7 +198,7 @@ def extract_frames(folder: Path, mode: Mode, duration: float) -> None:
     thumbnails = target / "thumbnails.raw"
     filters = (
         f"[0:v]select='gte(t,selected_n*{interval:.3f})',split[a][b];"
-        f"[a]scale='min({options.width},iw)':-2[image];"
+        f"[a]scale='min({options.width},iw)':-2,split[image][compact];"
         f"[b]scale={THUMBNAIL_SIDE}:{THUMBNAIL_SIDE},format=gray[thumbnail]"
     )
     limit = ["-fps_mode", "vfr", "-frames:v", str(MAX_FRAMES)]
@@ -200,6 +207,8 @@ def extract_frames(folder: Path, mode: Mode, duration: float) -> None:
             ["-i", str(folder / "video.mp4"), "-an", "-filter_complex", filters]
             + ["-map", "[image]", *limit, "-c:v", "libwebp"]
             + ["-quality", str(options.quality), str(target / "%03d.webp")]
+            + ["-map", "[compact]", *limit, "-c:v", "libwebp"]
+            + ["-quality", str(COMPACT_QUALITY), str(target / "compact-%03d.webp")]
             + ["-map", "[thumbnail]", *limit, "-f", "rawvideo", str(thumbnails)]
         )
         grey = np.fromfile(thumbnails, dtype=np.uint8).reshape(-1, THUMBNAIL_SIDE**2)
@@ -208,14 +217,20 @@ def extract_frames(folder: Path, mode: Mode, duration: float) -> None:
 
     kept = []
     previous: np.ndarray | None = None
-    images = sorted(target.glob("*.webp"))
+    images = sorted(target.glob("[0-9]*.webp"))
     for index, (path, thumbnail) in enumerate(zip(images, grey.astype(np.int16), strict=True)):
+        compact = target / f"compact-{path.name}"
         if previous is not None:
             difference = np.abs(thumbnail - previous).mean()
             if difference < options.min_difference:
                 path.unlink()
+                compact.unlink()
                 continue
         previous = thumbnail
+        if path.stat().st_size > options.max_bytes:
+            compact.replace(path)
+        else:
+            compact.unlink()
         kept.append(
             {"file": path.name, "second": round(index * interval, 1), "size": path.stat().st_size}
         )
