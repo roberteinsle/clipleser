@@ -1,0 +1,354 @@
+"""The web interface behind Cloudflare Access: archive, connections and settings."""
+
+import json
+import re
+import shutil
+from collections import Counter
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass, field
+from pathlib import Path
+from urllib.parse import urlencode
+
+import httpx2
+from mcp.server import MCPServer
+from starlette.requests import Request
+from starlette.responses import (
+    FileResponse,
+    PlainTextResponse,
+    RedirectResponse,
+    Response,
+)
+
+from clipleser import history, render
+from clipleser.archive import Video, is_id
+from clipleser.config import Settings
+from clipleser.errors import VideoError
+from clipleser.library import Library, parse_video_id
+from clipleser.links import resolve_video_id
+from clipleser.oauth import OAuthProvider
+from clipleser.web import STATUS_PATH, is_same_origin
+
+PAGE_SIZE = 50
+MAX_TAGS = 10
+SORTS = {"neueste": "Neueste", "aelteste": "Älteste", "thema": "Thema"}
+NO_TOPIC = "Ohne Thema"
+FRAME_PARTS = ("id", "mode", "name")
+VERSION_FILE = Path("/app/VERSION_HASH")
+# Personal content: browsers may keep it, Cloudflare may not.
+PRIVATE = {"Cache-Control": "private, max-age=86400"}
+
+
+@dataclass(frozen=True)
+class Entry:
+    """One line of the list: an archived video, or one that is waiting, running or failed."""
+
+    id: str
+    title: str
+    time: float
+    duration: float | None = None
+    state: str = "fertig"
+    percent: int | None = None
+    error: str | None = None
+    topic: str = NO_TOPIC
+    tags: list[str] = field(default_factory=list)
+    archived: bool = False
+
+    @property
+    def is_busy(self) -> bool:
+        return self.state in (history.WAITING, history.RUNNING)
+
+
+def entries(library: Library) -> list[Entry]:
+    found = {
+        video.id: Entry(
+            id=video.id,
+            title=video.title,
+            time=video.added,
+            duration=video.duration,
+            topic=video.topics[0] if video.topics else NO_TOPIC,
+            tags=video.tags,
+            archived=True,
+        )
+        for video in library.archive.all()
+    }
+    # Oldest first: with both modes in the history, the newer one counts.
+    for video_id, job in reversed(library.history.latest()):
+        tiktok_id, _ = parse_video_id(video_id)
+        known = found.get(tiktok_id)
+        if known and known.archived and job["state"] == history.FAILED:
+            # A second attempt failed, but the first result is still there.
+            continue
+        found[tiktok_id] = Entry(
+            id=tiktok_id,
+            title=job.get("title") or (known.title if known else f"TikTok-Video {tiktok_id}"),
+            time=known.time if known else job["time"],
+            duration=job.get("duration") or (known.duration if known else None),
+            state=job["state"],
+            percent=job.get("percent"),
+            error=job.get("error"),
+            topic=known.topic if known else NO_TOPIC,
+            tags=known.tags if known else [],
+            archived=bool(known and known.archived),
+        )
+    return list(found.values())
+
+
+def sort(items: list[Entry], order: str) -> list[Entry]:
+    items = sorted(items, key=lambda entry: entry.time, reverse=order != "aelteste")
+    if order == "thema":
+        items.sort(key=lambda entry: (entry.topic == NO_TOPIC, entry.topic.casefold()))
+    return items
+
+
+def count_tags(items: list[Entry]) -> list[tuple[str, int]]:
+    """Topics and hashtags, the most frequent ones first."""
+    counts = Counter(tag for entry in items for tag in entry.tags)
+    return sorted(counts.items(), key=lambda item: (-item[1], item[0].islower(), item[0]))
+
+
+def full_text(video: Video, segments: list[dict]) -> str:
+    """Everything worth taking along to another program, readable without further work."""
+    facts = [
+        ("Konto", f"@{video.uploader}" if video.uploader else None),
+        ("Link", video.url),
+        ("Veröffentlicht", render.date(video.published) if video.published else None),
+        ("Dauer", render.duration(video.duration)),
+        ("Tags", ", ".join(video.tags)),
+    ]
+    lines = [video.title, "", *(f"{name}: {value}" for name, value in facts if value)]
+    if video.description:
+        lines += ["", "Beschreibung:", video.description]
+    spoken = [f"[{render.timestamp(s['second'])}] {s['text']}" for s in segments]
+    lines += ["", "Gesprochener Text:", *(spoken or ["(kein gesprochener Text erkannt)"])]
+    return "\n".join(lines)
+
+
+def nearest_frame(frames: list[dict], second: float) -> int | None:
+    """Index of the image that is on screen at this second. Repeated images were left out."""
+    if not frames:
+        return None
+    return max((i for i, frame in enumerate(frames) if frame["second"] <= second), default=0)
+
+
+def file_name(video: Video, suffix: str) -> str:
+    words = " ".join(re.sub(r"[^\w\- ]+", " ", video.title).split())
+    name = words[:60].strip() or "Video"
+    return f"{name} ({video.id}).{suffix}"
+
+
+def register_pages(
+    server: MCPServer,
+    library: Library,
+    provider: OAuthProvider,
+    client: httpx2.AsyncClient,
+    settings: Settings,
+) -> None:
+    def show(template: str, status: int = 200, **values: object) -> Response:
+        return render.page(template, status, connections=provider.connections(), **values)
+
+    def not_found() -> Response:
+        return show(
+            "message.html",
+            404,
+            section="videos",
+            title="Nicht gefunden",
+            text="Dieses Video ist nicht im Archiv. Vielleicht hast du es gelöscht.",
+        )
+
+    def videos(
+        request: Request,
+        selected: str | None = None,
+        status: int = 200,
+        url: str = "",
+        error: str | None = None,
+    ) -> Response:
+        query = request.query_params
+        tag = query.get("tag", "")
+        order = query.get("sortierung", "")
+        order = order if order in SORTS else "neueste"
+        limit = query.get("anzahl", "")
+        limit = int(limit) if re.fullmatch(r"[1-9]\d{0,5}", limit, re.ASCII) else PAGE_SIZE
+
+        def link(path: str = STATUS_PATH, **changes: object) -> str:
+            wanted = {"tag": tag, "sortierung": order, "anzahl": limit, **changes}
+            defaults = {"tag": "", "sortierung": "neueste", "anzahl": PAGE_SIZE}
+            values = {k: v for k, v in wanted.items() if v != defaults[k]}
+            return f"{path}?{urlencode(values)}" if values else path
+
+        everything = entries(library)
+        listed = sort([e for e in everything if not tag or tag in e.tags], order)
+        by_id = {entry.id: entry for entry in everything}
+        if selected and selected not in by_id:
+            return not_found()
+        current = by_id[selected] if selected else (listed[0] if listed else None)
+        detail = {}
+        if current and current.archived:
+            video = library.archive.get(current.id)
+            segments = library.archive.segments(current.id)
+            mode, frames = library.archive.frames(current.id)
+            detail = {
+                "video": video,
+                "mode": mode,
+                "frames": frames,
+                "segments": [(s, nearest_frame(frames, s["second"])) for s in segments],
+                "full_text": full_text(video, segments),
+                "transcript": "\n".join(s["text"] for s in segments),
+                "can_download": library.archive.file(current.id, "video.mp4") is not None,
+            }
+        tags = count_tags(everything)
+        return show(
+            "videos.html",
+            status,
+            section="videos",
+            entries=listed[:limit],
+            total=len(listed),
+            more=link(anzahl=limit + PAGE_SIZE) if len(listed) > limit else None,
+            tags=tags[:MAX_TAGS],
+            other_tags=sorted(tags[MAX_TAGS:], key=lambda item: item[0].casefold()),
+            tag=tag,
+            order=order,
+            sorts=SORTS,
+            link=link,
+            current=current,
+            opened=selected is not None,
+            busy=any(entry.is_busy for entry in everything),
+            url=url,
+            error=error,
+            detail=detail,
+        )
+
+    def refused() -> Response:
+        return show(
+            "message.html",
+            403,
+            section="videos",
+            title="Abgelehnt",
+            text="Die Anfrage kam von einer anderen Seite.",
+        )
+
+    def route(
+        path: str, method: str = "GET"
+    ) -> Callable[[Callable[[Request], Awaitable[Response]]], None]:
+        """Every form is checked for its origin, and every video ID before it is used."""
+
+        def register(handler: Callable[[Request], Awaitable[Response]]) -> None:
+            async def checked(request: Request) -> Response:
+                if method == "POST" and not is_same_origin(request, settings.public_url):
+                    return refused()
+                if not is_id(request.path_params.get("id", "00000")):
+                    return not_found()
+                return await handler(request)
+
+            server.custom_route(STATUS_PATH + path, methods=[method])(checked)
+
+        return register
+
+    @route("")
+    async def overview(request: Request) -> Response:
+        return videos(request)
+
+    @route("", "POST")
+    async def read_video(request: Request) -> Response:
+        form = await request.form(max_files=0, max_fields=5)
+        url = str(form.get("url", "")).strip()
+        try:
+            if not url:
+                raise VideoError("Füg zuerst einen TikTok-Link ein.")
+            tiktok_id = await resolve_video_id(url, client)
+            library.start(tiktok_id, "sprache", None)
+        except VideoError as error:
+            return videos(request, status=400, url=url[:2000], error=str(error))
+        return RedirectResponse(f"{STATUS_PATH}/{tiktok_id}", 303)
+
+    @route("/zugaenge")
+    async def connections(_request: Request) -> Response:
+        return show("connections.html", section="zugaenge", mcp_url=settings.mcp_url)
+
+    @route("/zugaenge", "POST")
+    async def disconnect(request: Request) -> Response:
+        form = await request.form(max_files=0, max_fields=5)
+        provider.disconnect(str(form.get("zugang", "")))
+        return RedirectResponse(f"{STATUS_PATH}/zugaenge", 303)
+
+    @route("/einstellungen")
+    async def overview_of_settings(_request: Request) -> Response:
+        stored = library.archive.all()
+        return show(
+            "settings.html",
+            section="einstellungen",
+            count=len(stored),
+            used=sum(video.size for video in stored),
+            free=shutil.disk_usage(settings.data_dir).free,
+            settings=settings,
+            app_version=VERSION_FILE.read_text().strip() if VERSION_FILE.exists() else "lokal",
+        )
+
+    @route("/{id}")
+    async def one_video(request: Request) -> Response:
+        return videos(request, request.path_params["id"])
+
+    @route("/{id}/loeschen", "POST")
+    async def delete(request: Request) -> Response:
+        try:
+            library.delete(request.path_params["id"])
+        except VideoError as error:
+            return show(
+                "message.html",
+                409,
+                section="videos",
+                title="Noch nicht gelöscht",
+                text=str(error),
+            )
+        return RedirectResponse(STATUS_PATH, 303)
+
+    def send(path: Path | None, **options: object) -> Response:
+        if path is None:
+            return PlainTextResponse("Nicht gefunden", 404)
+        return FileResponse(path, headers=PRIVATE, **options)
+
+    @route("/{id}/vorschau")
+    async def thumbnail(request: Request) -> Response:
+        return send(library.archive.file(request.path_params["id"], "thumbnail.webp"))
+
+    @route("/{id}/bild/{mode}/{name}")
+    async def frame(request: Request) -> Response:
+        return send(library.archive.frame_file(*(request.path_params[k] for k in FRAME_PARTS)))
+
+    @route("/{id}/video")
+    async def download(request: Request) -> Response:
+        tiktok_id = request.path_params["id"]
+        path = library.archive.file(tiktok_id, "video.mp4")
+        name = file_name(library.archive.get(tiktok_id), "mp4") if path else None
+        return send(path, filename=name, media_type="video/mp4")
+
+    @route("/{id}/json")
+    async def as_json(request: Request) -> Response:
+        video = library.archive.get(request.path_params["id"])
+        if video is None:
+            return PlainTextResponse("Nicht gefunden", 404)
+        _, frames = library.archive.frames(video.id)
+        content = {
+            "id": video.id,
+            "titel": video.title,
+            "konto": video.uploader,
+            "link": video.url,
+            "veroeffentlicht": render.date(video.published) if video.published else None,
+            "dauer_sekunden": round(video.duration, 1),
+            "sprache": video.language,
+            "themen": video.topics,
+            "hashtags": video.hashtags,
+            "beschreibung": video.description,
+            "gesprochener_text": [
+                {"sekunde": s["second"], "text": s["text"]}
+                for s in library.archive.segments(video.id)
+            ],
+            "bilder_sekunden": [frame["second"] for frame in frames],
+        }
+        return Response(
+            json.dumps(content, ensure_ascii=False, indent=2),
+            media_type="application/json",
+            headers={
+                "Content-Disposition": f'attachment; filename="clipleser-{video.id}.json"',
+                "Cache-Control": "no-store",
+            },
+        )

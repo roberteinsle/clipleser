@@ -10,7 +10,7 @@ Die gemeinsamen Standards oben gelten, soweit sie nicht Laravel, PHP oder Postgr
 
 - Sichtbarkeit: öffentlich, Lizenz AGPL-3.0
 - Der Etappenstand steht im `README.md`.
-- Nach Etappe 3 ist Schluss. Neue Wünsche werden ein Issue mit Label `idee`, kein Code.
+- Nach Etappe 4 ist Schluss. Neue Wünsche werden ein Issue mit Label `idee`, kein Code.
 
 ## Befehle
 
@@ -28,14 +28,20 @@ uv run ruff format && uv run ruff check                 # Code-Stil
 | `app.py` | setzt alles zusammen |
 | `links.py` | lässt nur TikTok zu, löst Kurzlinks auf |
 | `media.py` | yt-dlp, ffmpeg, Whisper |
-| `library.py` | Ablage, Reihenfolge, Löschen nach 7 Tagen |
-| `history.py` | merkt sich die letzten Videos für die Statusseite |
+| `library.py` | Reihenfolge der Auswertungen, Löschen |
+| `archive.py` | Verzeichnis der fertigen Videos, aus den Ordnern in `/data/videos` gelesen |
+| `history.py` | wartende, laufende und fehlgeschlagene Videos |
+| `tags.py` | Titel, Themen und Hashtags aus Wortlisten |
 | `tools.py` | die drei MCP-Werkzeuge und der Text für Claude |
-| `oauth.py`, `access.py`, `web.py` | Anmeldung, Cloudflare-Signatur, Bestätigungs- und Statusseite, Rate-Limits |
+| `oauth.py`, `access.py`, `web.py` | Anmeldung, Cloudflare-Signatur, Bestätigungsseite, Rate-Limits |
+| `pages.py`, `render.py`, `templates/`, `static/` | Weboberfläche unter `/status` |
 
 ## Regeln, die man leicht bricht
 
 - `/mcp` nie ohne OAuth ausliefern, auch nicht vorübergehend. Tests prüfen das.
+- Alles Persönliche liegt unter `/status`: Nur dieser Pfad und `/authorize` sind durch Cloudflare Access geschützt. `/assets` ist öffentlich und enthält nur Dateien aus dem Repo.
+- Oberfläche nach `docs/DESIGN.md`: Farben nur als Variablen in `static/app.css`, keine Inline-Styles oder -Skripte (CSP), nichts von fremden Servern.
+- Videos nie automatisch löschen. Das Archiv ist dauerhaft.
 - Nur ein Prozess (kein `--workers`): Anmeldungen und laufende Auswertungen liegen im Speicher.
 - Eine Antwort bleibt unter 140.000 Zeichen einschließlich der Bilder, claude.ai nimmt rund 150.000 an.
 - Nur `https` und nur TikTok-Hosts abrufen, einschließlich der Kurzlinks von `vm.tiktok.com`. Auch Weiterleitungen gegen die Liste prüfen (SSRF).
@@ -46,6 +52,6 @@ uv run ruff format && uv run ruff check                 # Code-Stil
 ## Abweichungen von den Standards
 
 - Python 3.13 statt Laravel, weil yt-dlp und faster-whisper Python sind. Ruff und pytest ersetzen Pint, Larastan und Pest.
-- Keine Datenbank: Ergebnisse liegen als Dateien im Volume `/data` und werden nach 7 Tagen gelöscht.
+- Keine Datenbank: Videos und Ergebnisse liegen als Dateien im Volume `/data`, das Verzeichnis dazu entsteht beim Start im Speicher.
 - Kein mypy oder Ähnliches, damit das kleine Projekt klein bleibt.
 - Dokumentation in `docs/` statt `handbuch/`, kein Wiki.

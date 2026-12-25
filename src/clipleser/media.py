@@ -3,8 +3,11 @@
 import json
 import logging
 import re
+import shutil
 import subprocess
+import time
 import wave
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
@@ -22,6 +25,7 @@ Mode = Literal["sprache", "bildschirm"]
 FRAME_INTERVAL = 2.0
 MAX_FRAMES = 40
 THUMBNAIL_SIDE = 96
+THUMBNAIL_FILE = "thumbnail.webp"
 # Raise the number when the image settings change, then stored videos get new images.
 FRAMES_FILE = "images-2.json"
 DOWNLOAD_TIMEOUT = 300
@@ -97,6 +101,11 @@ def download(tiktok_id: str, folder: Path, settings: Settings) -> None:
     """Create video.mp4 and info.json in the folder."""
     if (folder / "info.json").exists():
         return
+    if shutil.disk_usage(settings.data_dir).free < settings.min_free_gb * 1024**3:
+        raise VideoError(
+            f"Auf dem Server sind weniger als {settings.min_free_gb} GB frei. "
+            "Lösch zuerst alte Videos aus dem Archiv."
+        )
     folder.mkdir(parents=True, exist_ok=True)
     limit = settings.max_filesize_mb
     command = [
@@ -158,6 +167,7 @@ def download(tiktok_id: str, folder: Path, settings: Settings) -> None:
             "timestamp": raw.get("timestamp"),
             "duration": duration,
             "has_audio": has_audio,
+            "added": time.time(),
         },
     )
 
@@ -196,6 +206,20 @@ def probe(video: Path) -> tuple[float, bool]:
     if "video" not in kinds:
         raise VideoError("Der Beitrag enthält kein Video, vermutlich sind es Fotos.")
     return duration, "audio" in kinds
+
+
+def extract_thumbnail(folder: Path) -> None:
+    """Create the small preview image, from a typical frame instead of a black first one."""
+    target = folder / THUMBNAIL_FILE
+    if target.exists():
+        return
+    # Scaled first, because the filter keeps all its frames in memory.
+    temporary = folder / "thumbnail-new.webp"
+    _ffmpeg(
+        ["-i", str(folder / "video.mp4"), "-an", "-vf", "scale=160:-2,thumbnail=75"]
+        + ["-frames:v", "1", "-c:v", "libwebp", "-quality", "70", str(temporary)]
+    )
+    temporary.replace(target)
 
 
 def extract_frames(folder: Path, mode: Mode, duration: float) -> None:
@@ -294,8 +318,17 @@ class Transcriber:
             )
         return self._model
 
-    def transcribe(self, folder: Path, language: str | None, has_audio: bool) -> None:
-        """Create transcript.json. An existing one is reused unless another language is wanted."""
+    def transcribe(
+        self,
+        folder: Path,
+        language: str | None,
+        has_audio: bool,
+        progress: Callable[[float], None],
+    ) -> None:
+        """Create transcript.json. An existing one is reused unless another language is wanted.
+
+        Reports the finished part of the audio, from 0 to 1.
+        """
         target = folder / "transcript.json"
         if target.exists():
             existing = json.loads(target.read_text(encoding="utf-8"))
@@ -316,5 +349,8 @@ class Transcriber:
         segments, info = self.load().transcribe(
             samples, language=language, vad_filter=True, condition_on_previous_text=False
         )
-        texts = [{"second": round(s.start, 1), "text": s.text.strip()} for s in segments]
+        texts = []
+        for segment in segments:
+            texts.append({"second": round(segment.start, 1), "text": segment.text.strip()})
+            progress(min(1.0, segment.end / info.duration))
         write_json(target, {"language": info.language, "segments": [t for t in texts if t["text"]]})

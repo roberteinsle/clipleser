@@ -10,10 +10,12 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from clipleser import history, media
+from clipleser.archive import Archive
 from clipleser.config import Settings
 from clipleser.errors import VideoError
 from clipleser.history import History
 from clipleser.media import MODES, Mode
+from clipleser.tags import make_title
 
 logger = logging.getLogger(__name__)
 
@@ -38,6 +40,7 @@ class Library:
         self._settings = settings
         self._transcriber = transcriber or media.Transcriber(settings)
         self.history = History(settings.history_file)
+        self.archive = Archive(settings.videos_dir)
         # One thread: videos are processed one after the other, and nothing else touches the files.
         self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="video")
         self._jobs: dict[str, asyncio.Future[None]] = {}
@@ -75,7 +78,7 @@ class Library:
         if job is None or job.done():
             if sum(not other.done() for other in self._jobs.values()) >= MAX_WAITING:
                 raise VideoError("Es warten schon zu viele Videos. Bitte später erneut versuchen.")
-            if not (self.is_ready(video_id) and self.history.is_done(video_id)):
+            if not self.is_ready(video_id):
                 self.history.record(video_id, history.WAITING)
             loop = asyncio.get_running_loop()
             job = loop.run_in_executor(self._executor, self._process, tiktok_id, mode, language)
@@ -113,18 +116,39 @@ class Library:
         folder = self.folder(parse_video_id(video_id)[0])
         return await asyncio.to_thread(media.extract_large_frame, folder, second, max_bytes)
 
+    def delete(self, tiktok_id: str) -> None:
+        """Remove a video for good, or the entry of a failed one."""
+        video_ids = [make_video_id(tiktok_id, mode) for mode in MODES]
+        if any(self.is_running(video_id) for video_id in video_ids):
+            raise VideoError("Das Video wird gerade gelesen. Lösch es, sobald es fertig ist.")
+        self.archive.delete(tiktok_id)
+        self.history.forget(*video_ids)
+        for video_id in video_ids:
+            self._jobs.pop(video_id, None)
+
     def _process(self, tiktok_id: str, mode: Mode, language: str | None) -> None:
         folder = self.folder(tiktok_id)
         video_id = make_video_id(tiktok_id, mode)
-        repeated = self.is_ready(video_id) and self.history.is_done(video_id)
-        if not repeated:
-            self.history.record(video_id, history.RUNNING)
+        if not self.is_ready(video_id):
+            self.history.record(video_id, history.RUNNING, percent=0)
         started = time.monotonic()
+
+        def progress(percent: int) -> None:
+            self.history.update(video_id, percent=percent)
+
         try:
             media.download(tiktok_id, folder, self._settings)
             info = json.loads((folder / "info.json").read_text(encoding="utf-8"))
+            title = make_title(info["description"], info["uploader"])
+            self.history.update(video_id, title=title, duration=info["duration"], percent=30)
+            media.extract_thumbnail(folder)
             media.extract_frames(folder, mode, info["duration"])
-            self._transcriber.transcribe(folder, language, info["has_audio"])
+            progress(45)
+            # The speech recognition takes most of the time and gets the rest of the scale.
+            self._transcriber.transcribe(
+                folder, language, info["has_audio"], lambda part: progress(45 + int(part * 54))
+            )
+            self.archive.add(tiktok_id)
         except VideoError as error:
             self.history.record(video_id, history.FAILED, error=str(error))
             raise
@@ -135,16 +159,8 @@ class Library:
         finally:
             if folder.exists() and not (folder / "info.json").exists():
                 shutil.rmtree(folder, ignore_errors=True)
-        seconds = time.monotonic() - started
-        if not repeated:
-            self.history.record(
-                video_id,
-                history.DONE,
-                uploader=info["uploader"],
-                description=info["description"][:200],
-                seconds=round(seconds),
-            )
-        logger.info("Processed %s (%s) in %.0f s", tiktok_id, mode, seconds)
+        self.history.forget(video_id)
+        logger.info("Processed %s (%s) in %.0f s", tiktok_id, mode, time.monotonic() - started)
 
     def _load_model(self) -> None:
         try:
@@ -152,24 +168,35 @@ class Library:
         except Exception:
             logger.exception("Loading the speech model failed, next video tries again")
 
-    def _delete_old(self) -> None:
-        limit = time.time() - self._settings.retention_days * 86400
-        self.history.delete_before(limit)
+    def _remove_leftovers(self) -> None:
+        """Delete folders of downloads that a restart cut off."""
         for folder in self._settings.videos_dir.glob("*"):
-            info = folder / "info.json"
-            if (info if info.exists() else folder).stat().st_mtime < limit:
+            if not (folder / "info.json").exists():
                 shutil.rmtree(folder, ignore_errors=True)
-                logger.info("Deleted %s", folder.name)
+
+    def _complete(self, tiktok_id: str) -> None:
+        """Add images that a video from an older version does not have yet."""
+        folder = self.folder(tiktok_id)
+        video = self.archive.get(tiktok_id)
+        if video is None or not (folder / "video.mp4").exists():
+            return
+        try:
+            media.extract_thumbnail(folder)
+            for mode in MODES:
+                if (folder / mode).is_dir():
+                    media.extract_frames(folder, mode, video.duration)
+        except (VideoError, OSError):
+            logger.exception("Completing %s failed", tiktok_id)
 
     async def run_maintenance(self) -> None:
-        """Load the model ahead of the first video, then delete old videos every hour."""
+        """Load the model ahead of the first video, then complete the archive in the background."""
         loop = asyncio.get_running_loop()
+        await loop.run_in_executor(self._executor, self._remove_leftovers)
         await loop.run_in_executor(self._executor, self._load_model)
+        # One at a time, so that new videos get their turn in between.
+        for video in self.archive.all():
+            await loop.run_in_executor(self._executor, self._complete, video.id)
         while True:
-            try:
-                await loop.run_in_executor(self._executor, self._delete_old)
-            except OSError:
-                logger.exception("Deleting old videos failed")
             for video_id in [key for key, job in self._jobs.items() if job.done()]:
                 # Failed jobs are forgotten here, finished ones are found on disk.
                 del self._jobs[video_id]

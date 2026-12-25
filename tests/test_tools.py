@@ -1,7 +1,6 @@
 import base64
 import dataclasses
 import io
-import os
 import time
 
 import pytest
@@ -9,7 +8,6 @@ from PIL import Image
 from test_oauth import sign_in
 
 from clipleser import media, tools
-from clipleser.library import Library
 
 URL = "https://www.tiktok.com/@erika/video/7106594312292453675"
 ID = "7106594312292453675-sprache"
@@ -226,17 +224,3 @@ def test_busy_images_are_compressed_more(tmp_path):
         (folder / media.FRAMES_FILE).unlink()
 
     assert sizes[1] < sizes[0]
-
-
-def test_old_videos_are_deleted(settings, transcriber):
-    library = Library(settings, transcriber)
-    for name, days in (("11111", 8), ("22222", 6)):
-        folder = settings.videos_dir / name
-        folder.mkdir(parents=True)
-        (folder / "info.json").write_text("{}")
-        age = time.time() - days * 86400
-        os.utime(folder / "info.json", (age, age))
-
-    library._delete_old()
-
-    assert [folder.name for folder in settings.videos_dir.iterdir()] == ["22222"]

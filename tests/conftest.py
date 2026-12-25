@@ -25,7 +25,7 @@ class FakeTranscriber:
     def load(self):
         pass
 
-    def transcribe(self, folder, language, has_audio):
+    def transcribe(self, folder, language, has_audio, progress):
         self.languages.append(language)
         segments = [{"second": 1.0, "text": "Hallo Welt"}] if has_audio else []
         (folder / "transcript.json").write_text(
@@ -76,6 +76,7 @@ def settings(tmp_path, fake_ytdlp) -> Settings:
         access_aud="aud",
         data_dir=tmp_path / "data",
         ytdlp_bin=str(fake_ytdlp),
+        min_free_gb=0,
     )
 
 

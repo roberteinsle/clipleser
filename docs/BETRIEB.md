@@ -33,9 +33,14 @@ Nach jedem erfolgreichen Build auf `main` stößt die GitHub Action Coolify an. 
 
 Pull Requests lösen nie ein Deployment aus und bekommen die Secrets nicht. Ein Deployment startet den Container neu und bricht laufende Auswertungen ab.
 
-## Statusseite
+## Archiv
 
-`https://clipleser.example.com/status` zeigt die letzten Videos (höchstens 50) mit Status und Fehlermeldung. Die Einträge stehen in `/data/history.json` und verschwinden nach 7 Tagen. Läuft gerade eine Auswertung, lädt sich die Seite alle 10 Sekunden neu.
+`https://clipleser.example.com/status` zeigt alle gelesenen Videos. Sie bleiben, bis du sie dort löschst.
+
+- **Ablage:** je Video ein Ordner in `/data/videos` mit Originalvideo, Vorschaubild, Bildern und Text. Eine Datenbank gibt es nicht.
+- **Platz:** Kurze Videos brauchen meist unter 20 MB. Belegter und freier Speicher stehen unter „Einstellungen“. Sind auf dem Server weniger als 5 GB frei, lehnt Clipleser neue Videos ab.
+- **Backup:** Das Volume `clipleser-data` sichern, wenn dir das Archiv wichtig ist. Nötig ist nur `/data/videos`; `/data/models` lädt sich neu, und `/data/oauth.json` enthält die Zugänge. Wird das Volume gelöscht, ist das Archiv weg.
+- **Ältere Videos:** Nach einem Update ergänzt Clipleser fehlende Vorschaubilder im Hintergrund.
 
 ## Erster Start
 
@@ -48,6 +53,8 @@ Der erste Start lädt das Whisper-Modell (rund 500 MB) in das Volume. Videos, di
 | TikTok lehnt Downloads ab | Container neu starten, das aktualisiert yt-dlp |
 | `/authorize` oder `/status` meldet „Nur über Cloudflare Access erreichbar“ | Access-Anwendung fehlt oder `CF_ACCESS_AUD` stimmt nicht |
 | Claude muss neu verbunden werden | Verbindung in Claude trennen und neu anlegen |
+| Einen Zugang sperren | in der Oberfläche unter „Zugänge“ trennen |
+| Clipleser meldet zu wenig freien Speicher | Videos im Archiv löschen oder auf dem Server Platz schaffen |
 | Alle Zugänge sofort sperren | `/data/oauth.json` löschen und den Container neu starten |
 
 Eine Verbindung läuft nach 90 Tagen ohne Nutzung ab.

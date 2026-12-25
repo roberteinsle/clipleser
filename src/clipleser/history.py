@@ -1,4 +1,4 @@
-"""Remembers what happened to the last videos, for the status page only."""
+"""Remembers videos that are waiting, running or failed. Finished ones are in the archive."""
 
 import json
 import logging
@@ -12,9 +12,9 @@ logger = logging.getLogger(__name__)
 
 WAITING = "wartet"
 RUNNING = "läuft"
-DONE = "fertig"
 FAILED = "fehlgeschlagen"
-MAX_ENTRIES = 50
+STATES = (WAITING, RUNNING, FAILED)
+MAX_ENTRIES = 200
 
 
 class History:
@@ -25,15 +25,17 @@ class History:
         self._lock = threading.Lock()
         self._entries: dict[str, dict] = {}
         try:
-            self._entries = json.loads(path.read_text(encoding="utf-8"))
+            entries = json.loads(path.read_text(encoding="utf-8"))
+            # Files from before the archive also list finished videos.
+            self._entries = {k: v for k, v in entries.items() if v["state"] in STATES}
         except FileNotFoundError:
             pass
         except ValueError:
             logger.error("The history is not readable and starts again")
         for entry in self._entries.values():
-            if entry["state"] in (WAITING, RUNNING):
+            if entry["state"] != FAILED:
                 entry["state"] = FAILED
-                entry["error"] = "Durch einen Neustart abgebrochen. Bitte den Link erneut schicken."
+                entry["error"] = "Durch einen Neustart abgebrochen. Bitte lies das Video erneut."
 
     def record(self, video_id: str, state: str, **details: object) -> None:
         with self._lock:
@@ -45,15 +47,16 @@ class History:
                 del self._entries[next(iter(self._entries))]
             self._save()
 
-    def is_done(self, video_id: str) -> bool:
+    def update(self, video_id: str, **details: object) -> None:
+        """Change details in memory only, for values that change every second."""
         with self._lock:
-            return self._entries.get(video_id, {}).get("state") == DONE
+            if video_id in self._entries:
+                self._entries[video_id].update(details)
 
-    def delete_before(self, limit: float) -> None:
+    def forget(self, *video_ids: str) -> None:
         with self._lock:
-            kept = {key: entry for key, entry in self._entries.items() if entry["time"] >= limit}
-            if len(kept) < len(self._entries):
-                self._entries = kept
+            found = [self._entries.pop(video_id, None) for video_id in video_ids]
+            if any(found):
                 self._save()
 
     def latest(self) -> list[tuple[str, dict]]:

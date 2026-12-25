@@ -1,0 +1,65 @@
+# Design: Palette „Guardbase“
+
+So sieht die Weboberfläche von Clipleser aus. Die Werte stehen als CSS-Variablen in `src/clipleser/static/app.css`.
+
+## Grundprinzipien
+
+1. **Schwarz-weiß trägt alles.** Blau ist der einzige Akzent und erscheint selten: Zeitstempel, Links, ausgewähltes Element, ein Wort im Titel.
+2. **Werkzeug, kein Werbeprodukt.** Klare Linien, viel Weiß, keine Schatten, keine Verläufe, keine Illustrationen.
+3. **Mono für Maschinendaten.** Zeitstempel, Dauer, IDs, Links, Status-Zeilen und Buttons stehen in JetBrains Mono, menschliche Inhalte (Titel, Beschreibung, gesprochener Text) in Inter.
+4. **Keine TikTok-Farben.** Kein Cyan, kein Pink-Rot, kein TikTok-Logo.
+
+## Farben
+
+| Token | Hex | Wofür |
+|---|---|---|
+| `bg` | `#FFFFFF` | Seiten- und Kartenhintergrund |
+| `ink` | `#050505` | Text, Überschriften, Haupt-Button, Logo-Rahmen |
+| `ink-soft` | `#3A3A3A` | Beschreibungstexte |
+| `muted` | `#6E6E6E` | Nebentext, Labels, Meta-Zeilen, inaktive Navigation |
+| `line` | `#DCDCDC` | Rahmen von Karten, Trennlinien |
+| `line-soft` | `#EFEFEF` | Trennlinien im Transkript, Bild-Platzhalter |
+| `control` | `#8A8A8A` | Rahmen von Eingabefeldern und Sekundär-Buttons |
+| `accent` | `#548CFF` | nur Flächen und Linien: gewähltes Element, Strich im Logo, Fokus-Ring |
+| `accent-text` | `#3A63BE` | Blau als Schrift |
+| `accent-soft` | `#F4F7FF` | Hintergrund des gewählten Eintrags |
+| `ok` / `ok-bg` | `#1D6B39` / `#E8F5EC` | Status „Fertig“ |
+| `run` / `run-bg` | `#2B54A8` / `#E6EEFF` | Status „Läuft“ und „Wartet“ |
+| `err` / `err-bg` | `#A8261B` / `#FDECEC` | Status „Fehler“, Löschen |
+| `live` | `#1D9B4F` | Punkt „MCP verbunden“, nie als Text |
+
+`#548CFF` nie als Schriftfarbe auf Weiß (nur 3,2:1).
+
+## Schrift
+
+Selbst gehostet aus den `@fontsource`-Paketen in `static/fonts/`, Lizenz OFL.
+
+| Rolle | Schrift | Größe / Zeilenhöhe | Gewicht | Besonderheit |
+|---|---|---|---|---|
+| Startüberschrift | Inter Tight | 34 px / 1,1 | 500 | −0,035 em, ein Wort in `accent-text` |
+| Videotitel | Inter Tight | 26 px / 1,2 | 600 | −0,02 em |
+| Logo | Inter Tight | 20 px | 600 | – |
+| Titel in Liste | Inter | 14 px | 600 | einzeilig mit Auslassungspunkten |
+| Transkript | Inter | 15 px / 1,5 | 400 | – |
+| Beschreibung | Inter | 14 px / 1,5 | 400 | `ink-soft` |
+| Navigation | Inter | 14 px | 400, aktiv 600 | aktiv `ink`, sonst `muted` |
+| Buttons | JetBrains Mono | 12 px | 600 | Versalien, +0,06 em |
+| Abschnitts-Label | JetBrains Mono | 11 px | 400 | Versalien, +0,08 em, `muted` |
+| Meta-Zeile, Zeitstempel | JetBrains Mono | 12 px | 400 | Zeitstempel in `accent-text` |
+| Status-Badge | Inter | 11 px | 600 | Pille |
+
+## Formen und Abstände
+
+- Radius: Buttons und Felder 6 px, Karten 8 px, Badges als Pille. Rahmen immer 1 px.
+- Raster 4 px, Seitenrand 28–36 px, 16 px zwischen Listeneinträgen, Kopfzeile 64 px.
+- Keine Animation außer 150 ms für Hover und Fokus.
+- Unter 900 px eine Spalte: erst Link-Eingabe und Liste, ein Tipp öffnet das Video als eigene Seite mit „← Zurück“. Buttons mindestens 44 px hoch.
+
+## Abnahme
+
+- Alle Farben aus den Tokens. Ausnahmen, weil dort keine CSS-Variablen gehen: `theme-color` und `logo.svg`.
+- Keine Anfragen an fremde Server
+- Höchstens ein schwarzer Haupt-Button pro Seite
+- Status immer als Wort im Badge, nie nur Farbe
+- Fokus-Ring per Tastatur überall sichtbar
+- Geprüft bei 1440 px und 390 px Breite, Kontrastprüfung (Lighthouse) ohne Fehler

@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block title %}{% if opened %}{{ current.title }} · {% endif %}Clipleser{% endblock %}
+{% macro badge(entry) %}
+{% if entry.state == "fertig" %}<span class="badge ok">Fertig</span>
+{% elif entry.state == "läuft" %}<span class="badge run">Läuft · {{ entry.percent or 0 }} %</span>
+{% elif entry.state == "wartet" %}<span class="badge run">Wartet</span>
+{% else %}<span class="badge err">Fehler</span>
+{% endif %}
+{% endmacro %}
+{% macro tag_link(name, count) %}
+<a class="tag" href="{{ link(tag='' if name == tag else name, anzahl=50) }}"{% if name == tag %} aria-current="true"{% endif %}>{{ name }} <span>{{ count }}</span></a>
+{% endmacro %}
+{% block content %}
+<main class="split{% if opened %} opened{% endif %}"{% if busy %} data-busy{% endif %}>
+<section class="side" aria-label="Archiv">
+  <h1>TikTok-Videos, <em>lesbar</em> für Claude.</h1>
+  <form class="reader" method="post" action="/status" data-busy-label="Liest …">
+    <label class="hidden" for="url">TikTok-Link</label>
+    <input id="url" name="url" type="text" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="2000" required placeholder="https://www.tiktok.com/@…/video/…" value="{{ url }}"{% if error %} aria-invalid="true" aria-describedby="url-error"{% endif %}>
+    <button class="primary">Lesen →</button>
+  </form>
+  {% if error %}<p class="error" id="url-error" role="alert">{{ error }}</p>{% endif %}
+  <div id="list">
+  {% if tags %}
+  <h2>Themen</h2>
+  <div class="tags">
+    {% for name, count in tags %}{{ tag_link(name, count) }}{% endfor %}
+  </div>
+  {% if other_tags %}
+  <details class="more-tags"{% if tag in other_tags | map(attribute=0) %} open{% endif %}>
+    <summary>{{ other_tags | length }} weitere Tags</summary>
+    <div class="tags">
+      {% for name, count in other_tags %}{{ tag_link(name, count) }}{% endfor %}
+    </div>
+  </details>
+  {% endif %}
+  {% endif %}
+  <div class="list-head">
+    <h2>{% if tag %}{{ tag }} · {{ total }}{% else %}Zuletzt gelesen{% endif %}</h2>
+    {% if total > 1 %}
+    <nav class="sorts" aria-label="Sortierung">
+      {% for key, label in sorts.items() %}
+      <a href="{{ link(sortierung=key) }}"{% if key == order %} aria-current="true"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </nav>
+    {% endif %}
+  </div>
+  {% if tag %}<p class="reset"><a href="{{ link(tag='', anzahl=50) }}">× Alle Videos zeigen</a></p>{% endif %}
+  {% if entries %}
+  <ul class="entries">
+    {% for entry in entries %}
+    {% if order == "thema" and (loop.first or entry.topic != loop.previtem.topic) %}
+    <li class="group"><h3>{{ entry.topic }}</h3></li>
+    {% endif %}
+    <li>
+      <a class="entry" href="{{ link('/status/' ~ entry.id) }}"{% if current and entry.id == current.id %} aria-current="true"{% endif %}>
+        {% if entry.archived %}<img src="/status/{{ entry.id }}/vorschau" alt="" width="38" height="52" loading="lazy">{% else %}<span class="placeholder"></span>{% endif %}
+        <span class="entry-text">
+          <strong>{{ entry.title }}</strong>
+          <span class="meta">{% if entry.duration %}{{ entry.duration | duration }} · {% endif %}{{ entry.time | ago }}</span>
+          {% if entry.tags %}<span class="meta">{{ entry.tags[:3] | join(" · ") }}</span>{% endif %}
+        </span>
+        {{ badge(entry) }}
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% if more %}<p><a class="button" href="{{ more }}">Weitere zeigen</a></p>{% endif %}
+  {% elif tag %}
+  <p class="empty">Kein Video mit diesem Tag.</p>
+  {% else %}
+  <p class="empty">Noch keine Videos gelesen. Füg oben einen TikTok-Link ein.</p>
+  {% endif %}
+  </div>
+</section>
+<section class="detail" id="detail" aria-label="Ausgewähltes Video">
+{% if current %}
+  <p class="back"><a href="{{ link() }}">← Zurück</a></p>
+  <div class="detail-head">
+    <div>
+      <h2 class="video-title">{{ current.title }}</h2>
+      {% if detail %}
+      <p class="meta caps">{{ detail.video.duration | duration }} · {{ detail.frames | length }} {{ "Bild" if detail.frames | length == 1 else "Bilder" }} · {% if detail.segments %}Transkript {{ detail.video.language or "" }}{% else %}Kein gesprochener Text{% endif %} · {{ detail.video.added | ago }}</p>
+      {% endif %}
+    </div>
+    {% if detail %}
+    <div class="actions">
+      {% if detail.can_download %}<a class="button" href="/status/{{ current.id }}/video" download>Video laden</a>{% endif %}
+      <button type="button" data-copy="full-text">Text kopieren</button>
+      <a class="button" href="/status/{{ current.id }}/json" download>Als JSON</a>
+    </div>
+    {% endif %}
+  </div>
+  {% if current.is_busy %}
+  <p class="state">{{ badge(current) }} {% if current.state == "wartet" %}Das Video ist vorgemerkt und kommt gleich dran.{% else %}Das Video wird geladen und gelesen. Die Seite aktualisiert sich selbst.{% endif %}</p>
+  {% elif current.error %}
+  <p class="state">{{ badge(current) }} {{ current.error }}</p>
+  <div class="actions">
+    <form method="post" action="/status" data-busy-label="Liest …">
+      <input type="hidden" name="url" value="https://www.tiktok.com/@_/video/{{ current.id }}">
+      <button>Erneut lesen</button>
+    </form>
+    <a class="button" href="https://www.tiktok.com/@_/video/{{ current.id }}" rel="noreferrer" target="_blank">Bei TikTok prüfen</a>
+  </div>
+  {% endif %}
+  {% if detail %}
+  {% if detail.video.description %}<p class="description">{{ detail.video.description }}</p>{% endif %}
+  <p class="source"><a href="{{ detail.video.url }}" rel="noreferrer" target="_blank">{% if detail.video.uploader %}@{{ detail.video.uploader }} {% endif %}bei TikTok ↗</a>{% if detail.video.published %}<span class="meta"> · veröffentlicht {{ detail.video.published | date }}</span>{% endif %}</p>
+  {% if detail.video.tags %}
+  <div class="tags">
+    {% for name in detail.video.tags %}<a class="tag" href="{{ link(tag=name, anzahl=50) }}">{{ name }}</a>{% endfor %}
+  </div>
+  {% endif %}
+  {% if detail.frames %}
+  <h2>Bilder</h2>
+  <ol class="frames" tabindex="0" aria-label="Bilder aus dem Video">
+    {% for frame in detail.frames %}
+    <li id="bild-{{ loop.index0 }}"><img src="/status/{{ current.id }}/bild/{{ detail.mode }}/{{ frame.file }}" alt="Bild bei {{ frame.second | timestamp }}" width="118" height="210" loading="lazy"><span class="meta">{{ frame.second | timestamp }}</span></li>
+    {% endfor %}
+  </ol>
+  {% endif %}
+  <div class="list-head">
+    <h2>Gesprochener Text</h2>
+    {% if detail.segments %}<button type="button" data-copy="transcript">Nur Transkript kopieren</button>{% endif %}
+  </div>
+  {% if detail.segments %}
+  <ol class="transcript">
+    {% for segment, frame in detail.segments %}
+    <li>{% if frame is none %}<span class="time">{{ segment.second | timestamp }}</span>{% else %}<a class="time" href="#bild-{{ frame }}" aria-label="Bild bei {{ segment.second | timestamp }} zeigen">{{ segment.second | timestamp }}</a>{% endif %}<span>{{ segment.text }}</span></li>
+    {% endfor %}
+  </ol>
+  {% else %}
+  <p class="empty">In diesem Video wurde kein gesprochener Text erkannt.</p>
+  {% endif %}
+  <pre id="full-text" hidden>{{ detail.full_text }}</pre>
+  <pre id="transcript" hidden>{{ detail.transcript }}</pre>
+  {% endif %}
+  {% if not current.is_busy %}
+  <p class="delete"><button type="button" data-open="delete-dialog">{{ "Löschen" if detail else "Eintrag entfernen" }}</button></p>
+<dialog id="delete-dialog" aria-labelledby="delete-title">
+  <h2 class="dialog-title" id="delete-title">{{ "Video löschen?" if detail else "Eintrag entfernen?" }}</h2>
+  <p>{% if detail %}„{{ current.title }}“ wird mit Originalvideo, Bildern und Text endgültig gelöscht.{% else %}Der Eintrag verschwindet aus der Liste. Gespeichert ist zu diesem Video nichts.{% endif %}</p>
+  <form method="post" action="/status/{{ current.id }}/loeschen" class="actions">
+    <button type="button" data-close>Abbrechen</button>
+    <button class="danger">{{ "Video löschen" if detail else "Entfernen" }}</button>
+  </form>
+</dialog>
+  {% endif %}
+{% endif %}
+</section>
+</main>
+{% endblock %}

@@ -19,9 +19,10 @@ class Settings:
     data_dir: Path = Path("/data")
     ytdlp_bin: str = "yt-dlp"
     whisper_model: str = "small"
-    retention_days: int = 7
     max_duration_seconds: int = 15 * 60
     max_filesize_mb: int = 300
+    # The archive grows for good, so new videos stop before the disk of the server is full.
+    min_free_gb: int = 5
 
     @property
     def host(self) -> str:
