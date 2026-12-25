@@ -26,6 +26,7 @@ from clipleser.errors import VideoError
 from clipleser.library import Library, parse_video_id
 from clipleser.links import resolve_video_id
 from clipleser.oauth import OAuthProvider
+from clipleser.tags import TOPICS
 from clipleser.web import STATUS_PATH, is_same_origin
 
 PAGE_SIZE = 50
@@ -65,7 +66,7 @@ def entries(library: Library) -> list[Entry]:
             title=video.title,
             time=video.added,
             duration=video.duration,
-            topic=video.topics[0] if video.topics else NO_TOPIC,
+            topic=video.topic or NO_TOPIC,
             tags=video.tags,
             archived=True,
         )
@@ -204,6 +205,7 @@ def register_pages(
             total=len(listed),
             more=link(anzahl=limit + PAGE_SIZE) if len(listed) > limit else None,
             tags=tags[:MAX_TAGS],
+            suggestions=sorted({*TOPICS, *(name for name, _ in tags)}, key=str.casefold),
             other_tags=sorted(tags[MAX_TAGS:], key=lambda item: item[0].casefold()),
             tag=tag,
             order=order,
@@ -301,6 +303,25 @@ def register_pages(
             )
         return RedirectResponse(STATUS_PATH, 303)
 
+    @route("/{id}/tags", "POST")
+    async def change_tags(request: Request) -> Response:
+        tiktok_id = request.path_params["id"]
+        if library.archive.get(tiktok_id) is None:
+            return not_found()
+        form = await request.form(max_files=0, max_fields=5)
+        try:
+            if "entfernen" in form:
+                library.archive.remove_tag(tiktok_id, str(form["entfernen"]))
+            else:
+                library.archive.add_tags(tiktok_id, str(form.get("tag", "")))
+        except VideoError as error:
+            return show(
+                "message.html", 400, section="videos", title="Nicht gespeichert", text=str(error)
+            )
+        # Keeps the filter of the list next to it.
+        query = f"?{request.url.query}" if request.url.query else ""
+        return RedirectResponse(f"{STATUS_PATH}/{tiktok_id}{query}", 303)
+
     def send(path: Path | None, **options: object) -> Response:
         if path is None:
             return PlainTextResponse("Nicht gefunden", 404)
@@ -336,6 +357,7 @@ def register_pages(
             "dauer_sekunden": round(video.duration, 1),
             "sprache": video.language,
             "themen": video.topics,
+            "eigene_tags": video.own_tags,
             "hashtags": video.hashtags,
             "beschreibung": video.description,
             "gesprochener_text": [

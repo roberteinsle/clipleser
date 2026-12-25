@@ -44,7 +44,8 @@ if (selected && matchMedia("(min-width: 900px)").matches) {
 async function refresh() {
   const main = document.querySelector("main[data-busy]");
   if (!main) return;
-  if (!document.hidden && !document.querySelector("dialog[open]")) {
+  const isEditing = document.querySelector("dialog[open]") || document.getElementById("new-tag")?.value;
+  if (!document.hidden && !isEditing) {
     try {
       const response = await fetch(location.href);
       if (response.ok && !response.redirected) {

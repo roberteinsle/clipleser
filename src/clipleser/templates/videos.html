@@ -107,10 +107,16 @@
   {% if detail.video.description %}<p class="description">{{ detail.video.description }}</p>{% endif %}
   <p class="source"><a href="{{ detail.video.url }}" rel="noreferrer" target="_blank">{% if detail.video.uploader %}@{{ detail.video.uploader }} {% endif %}bei TikTok ↗</a>{% if detail.video.published %}<span class="meta"> · veröffentlicht {{ detail.video.published | date }}</span>{% endif %}</p>
   {% if detail.video.tags %}
-  <div class="tags">
-    {% for name in detail.video.tags %}<a class="tag" href="{{ link(tag=name, anzahl=50) }}">{{ name }}</a>{% endfor %}
-  </div>
+  <form class="tags" method="post" action="{{ link('/status/' ~ current.id ~ '/tags') }}">
+    {% for name in detail.video.tags %}<span class="tag"><a href="{{ link(tag=name, anzahl=50) }}">{{ name }}</a><button name="entfernen" value="{{ name }}" aria-label="Tag {{ name }} entfernen" title="Tag entfernen">×</button></span>{% endfor %}
+  </form>
   {% endif %}
+  <form class="new-tag" method="post" action="{{ link('/status/' ~ current.id ~ '/tags') }}">
+    <label class="hidden" for="new-tag">Eigener Tag</label>
+    <input id="new-tag" name="tag" type="text" list="known-tags" autocomplete="off" maxlength="200" required placeholder="Eigener Tag">
+    <button>Hinzufügen</button>
+  </form>
+  <datalist id="known-tags">{% for name in suggestions %}<option value="{{ name }}">{% endfor %}</datalist>
   {% if detail.frames %}
   <h2>Bilder</h2>
   <ol class="frames" tabindex="0" aria-label="Bilder aus dem Video">

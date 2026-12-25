@@ -28,7 +28,7 @@ Dauert eine Auswertung länger als etwa eine Minute, meldet Clipleser das, und C
 Unter `https://clipleser.example.com/status` liegen alle gelesenen Videos, bis du sie löschst:
 
 - Vorschaubild, Beschreibung, Bilder und gesprochener Text mit Zeitangabe
-- automatische Tags aus Themen und Hashtags zum Filtern und Sortieren
+- automatische Tags aus Themen und Hashtags und eigene Tags zum Filtern und Sortieren
 - Originalvideo herunterladen, Text oder Transkript kopieren, Daten als JSON
 - TikTok-Link direkt einfügen, ohne Umweg über Claude
 

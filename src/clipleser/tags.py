@@ -1,12 +1,14 @@
 """Titles and tags, derived from description and spoken text with plain word lists.
 
-Nothing is stored: better word lists apply to the whole archive after the next start.
+The derived tags are not stored: better word lists apply to the whole archive after the next start.
 """
 
 import re
 
 MAX_TOPICS = 2
 MAX_HASHTAGS = 5
+MAX_OWN_TAGS = 20
+MAX_TAG_CHARS = 40
 MAX_TITLE_CHARS = 90
 # One mention in the description is enough, a word in the spoken text needs a second one.
 DESCRIPTION_WEIGHT = 2
@@ -86,6 +88,11 @@ NOISE = re.compile(
 _HASHTAG = re.compile(r"#(\w{2,40})")
 _MENTION = re.compile(r"@[\w.]+")
 _SENTENCE = re.compile(r".{15,}?[.!?…](?=\s)")
+
+
+def clean_tag(text: str) -> str:
+    """Take a tag as typed: with or without #, with any spaces."""
+    return " ".join(text.replace("#", " ").split())
 
 
 def _word_list(words: str) -> tuple[re.Pattern[str], re.Pattern[str]]:

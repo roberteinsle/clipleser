@@ -392,3 +392,58 @@ def test_history_stays_small_and_survives_damage(tmp_path):
 
     path.write_text("{")
     assert History(path).latest() == []
+
+
+def change_tags(web, **data):
+    return web.post(DETAIL + "/tags?tag=Tiere", data=data, headers=FORM)
+
+
+def tags_of(web):
+    content = web.get(DETAIL + "/json", headers=ACCESS).json()
+    return content["themen"], content["eigene_tags"], content["hashtags"]
+
+
+def test_own_tags(open_web, settings):
+    store(settings, TIKTOK_ID, "Vögel füttern #vogelhaus")
+    store(settings, "11111", "Schönen Tag")
+    web = open_web()
+
+    response = change_tags(web, tag=" #Geschenkidee,  Für   Papa , geschenkidee, tiere, garten,")
+    assert response.headers["location"] == DETAIL + "?tag=Tiere"
+    # No tag twice, and known topics keep their spelling.
+    expected = (["Tiere"], ["Geschenkidee", "Für Papa", "Garten"], ["vogelhaus"])
+    assert tags_of(web) == expected
+    assert "Vögel" in page(web, "/status?tag=Geschenkidee")
+    assert "Schönen" not in page(web, "/status?tag=Geschenkidee").split("<ul")[1]
+
+    # They survive a restart.
+    assert tags_of(open_web()) == expected
+
+
+def test_tags_can_be_removed_and_come_back(open_web, settings):
+    store(settings, TIKTOK_ID, "Vögel füttern #vogelhaus")
+    web = open_web()
+    change_tags(web, tag="Papa")
+
+    for tag in ("Tiere", "vogelhaus", "Papa", "unbekannt"):
+        change_tags(web, entfernen=tag)
+    assert tags_of(web) == ([], [], [])
+    assert tags_of(open_web()) == ([], [], [])
+
+    change_tags(web, tag="tiere")
+    assert tags_of(web) == ([], ["Tiere"], [])
+
+
+def test_tags_are_checked(open_web, settings):
+    store(settings, TIKTOK_ID)
+    web = open_web()
+
+    assert "höchstens 40 Zeichen" in change_tags(web, tag="x" * 41).text
+    assert "Mehr als 20" in change_tags(web, tag=",".join(map(str, range(21)))).text
+    assert change_tags(web, tag=" # , ").status_code == 303
+    assert tags_of(web) == ([], [], [])
+    change_tags(web, tag="<script>")
+    assert "&lt;script&gt;" in page(web, DETAIL)
+    assert web.post("/status/99999/tags", data={"tag": "x"}, headers=FORM).status_code == 404
+    assert web.post(DETAIL + "/tags", data={"tag": "x"}, headers=ACCESS).status_code == 403
+    assert web.post(DETAIL + "/tags", data={"tag": "x"}).status_code == 403

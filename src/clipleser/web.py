@@ -58,7 +58,7 @@ class RateLimit:
         "/mcp": 120,
         # One page of the archive loads up to 90 images.
         "/status": 900,
-        "POST /status": 20,
+        "POST /status": 60,
         "/assets": 300,
     }
     DEFAULT = 120

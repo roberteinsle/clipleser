@@ -11,8 +11,11 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from clipleser import media, tags
+from clipleser.errors import VideoError
 
 logger = logging.getLogger(__name__)
+
+TAGS_FILE = "tags.json"
 
 _ID = re.compile(r"\d{5,25}", re.ASCII)
 _FRAME = re.compile(r"\d{3}\.webp", re.ASCII)
@@ -31,11 +34,17 @@ class Video:
     language: str | None
     topics: list[str]
     hashtags: list[str]
+    own_tags: list[str]
     size: int
 
     @property
     def tags(self) -> list[str]:
-        return self.topics + self.hashtags
+        return self.topics + self.own_tags + self.hashtags
+
+    @property
+    def topic(self) -> str | None:
+        """What the video is sorted under."""
+        return next(iter(self.topics + self.own_tags), None)
 
 
 def _read(path: Path):
@@ -60,6 +69,12 @@ class Archive:
         try:
             info = _read(folder / "info.json")
             transcript = _read(folder / "transcript.json")
+            changes = self._tag_changes(tiktok_id)
+            removed = {tag.casefold() for tag in changes["removed"] + changes["added"]}
+            topics = tags.find_topics(
+                info["description"], " ".join(s["text"] for s in transcript["segments"])
+            )
+            hashtags = tags.find_hashtags(info["description"])
             video = Video(
                 id=tiktok_id,
                 title=tags.make_title(info["description"], info["uploader"]),
@@ -71,10 +86,9 @@ class Archive:
                 # Videos from before the archive have no date of their own.
                 added=info.get("added") or (folder / "info.json").stat().st_mtime,
                 language=transcript["language"],
-                topics=tags.find_topics(
-                    info["description"], " ".join(s["text"] for s in transcript["segments"])
-                ),
-                hashtags=tags.find_hashtags(info["description"]),
+                topics=[tag for tag in topics if tag.casefold() not in removed],
+                hashtags=[tag for tag in hashtags if tag.casefold() not in removed],
+                own_tags=changes["added"],
                 size=sum(path.stat().st_size for path in folder.rglob("*") if path.is_file()),
             )
         except FileNotFoundError:
@@ -93,6 +107,45 @@ class Archive:
     def delete(self, tiktok_id: str) -> None:
         self._videos.pop(tiktok_id, None)
         shutil.rmtree(self._folder / tiktok_id, ignore_errors=True)
+
+    def _tag_changes(self, tiktok_id: str) -> dict[str, list[str]]:
+        """What the operator changed: own tags, and derived ones that do not fit."""
+        path = self._folder / tiktok_id / TAGS_FILE
+        return _read(path) if path.exists() else {"added": [], "removed": []}
+
+    def add_tags(self, tiktok_id: str, text: str) -> None:
+        """Add tags separated by commas. A known tag keeps its spelling, so none exists twice."""
+        video = self._videos[tiktok_id]
+        known = {tag.casefold(): tag for other in self._videos.values() for tag in other.tags}
+        known |= {topic.casefold(): topic for topic in tags.TOPICS}
+        present = {tag.casefold() for tag in video.tags}
+        changes = self._tag_changes(tiktok_id)
+        for part in text.split(","):
+            tag = tags.clean_tag(part)
+            key = tag.casefold()
+            if not tag or key in present:
+                continue
+            if len(tag) > tags.MAX_TAG_CHARS:
+                raise VideoError(f"Ein Tag darf höchstens {tags.MAX_TAG_CHARS} Zeichen haben.")
+            present.add(key)
+            changes["added"].append(known.get(key, tag))
+            changes["removed"] = [t for t in changes["removed"] if t.casefold() != key]
+        if len(changes["added"]) > tags.MAX_OWN_TAGS:
+            raise VideoError(f"Mehr als {tags.MAX_OWN_TAGS} eigene Tags je Video gehen nicht.")
+        self._save_tags(tiktok_id, changes)
+
+    def remove_tag(self, tiktok_id: str, tag: str) -> None:
+        """Remove an own tag, or hide a derived one for good."""
+        if tag not in self._videos[tiktok_id].tags:
+            return
+        changes = self._tag_changes(tiktok_id)
+        changes["added"] = [own for own in changes["added"] if own != tag]
+        changes["removed"].append(tag)
+        self._save_tags(tiktok_id, changes)
+
+    def _save_tags(self, tiktok_id: str, changes: dict[str, list[str]]) -> None:
+        media.write_json(self._folder / tiktok_id / TAGS_FILE, changes)
+        self.add(tiktok_id)
 
     def segments(self, tiktok_id: str) -> list[dict]:
         return _read(self._folder / tiktok_id / "transcript.json")["segments"]
