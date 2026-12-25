@@ -76,7 +76,9 @@ Die Weboberfläche liegt unter `/status` und damit hinter derselben Access-Anwen
 
 **Titel:** TikTok kennt keine. Angezeigt wird der erste Satz der Beschreibung.
 
-**Tags:** höchstens zwei Themen aus einer festen Liste, dazu bis zu fünf Hashtags ohne Füllwörter wie `#fyp`. Ein Thema zählt ab einem passenden Wort in der Beschreibung oder zwei im gesprochenen Text. Tags werden nicht gespeichert, sondern beim Start berechnet: Eine bessere Wortliste gilt sofort für das ganze Archiv.
+**Tags:** höchstens zwei Themen aus einer festen Liste, dazu bis zu fünf Hashtags ohne Füllwörter wie `#fyp`. Ein Thema zählt ab einem passenden Wort in der Beschreibung oder zwei im gesprochenen Text. Diese Tags werden nicht gespeichert, sondern beim Start berechnet: Eine bessere Wortliste gilt sofort für das ganze Archiv.
+
+**Eigene Tags:** Je Video lassen sich eigene Tags ergänzen und unpassende entfernen. Beides steht in `tags.json` im Ordner des Videos und bleibt bei Updates erhalten.
 
 ## 7. Sicherheit
 
