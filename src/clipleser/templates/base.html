@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>{% block title %}Clipleser{% endblock %}</title>
+<link rel="icon" href="/assets/logo.svg?v={{ version }}" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/fonts.css?v={{ version }}">
+<link rel="stylesheet" href="/assets/app.css?v={{ version }}">
+<script src="/assets/app.js?v={{ version }}" defer></script>
+</head>
+<body>
+{% block body %}
+<header class="top">
+  <a class="logo" href="/status"><span class="mark"></span>Clipleser</a>
+  <nav aria-label="Hauptnavigation">
+    {% for key, path, label in [("videos", "/status", "Videos"), ("zugaenge", "/status/zugaenge", "Zugänge"), ("einstellungen", "/status/einstellungen", "Einstellungen")] %}
+    <a href="{{ path }}"{% if section == key %} aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </nav>
+  <a class="connection{% if connections %} live{% endif %}" href="/status/zugaenge">
+    {%- if connections %}MCP verbunden · {{ connections | map(attribute="name") | unique | join(" + ") }}{% else %}MCP nicht verbunden{% endif -%}
+  </a>
+</header>
+{% block content %}{% endblock %}
+{% endblock %}
+</body>
+</html>

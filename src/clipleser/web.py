@@ -1,26 +1,23 @@
-"""Middleware for every request, and the approval page."""
+"""Middleware for every request, and the approval page for new connections."""
 
-import html
 import time
 from collections import deque
-from datetime import datetime
 from typing import ClassVar
 from urllib.parse import urlsplit
-from zoneinfo import ZoneInfo
 
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.requests import Request
-from starlette.responses import HTMLResponse, PlainTextResponse, RedirectResponse, Response
+from starlette.responses import PlainTextResponse, RedirectResponse, Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from clipleser import access, history
+from clipleser import access, render
 from clipleser.access import AccessVerifier
-from clipleser.library import Library, parse_video_id
 from clipleser.oauth import CONFIRM_PATH, LOOPBACK_HOSTS, OAuthProvider
 
 # form-action also applies to the redirect that follows the form, so Claude has to be listed.
 CSP = (
-    "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; "
+    "default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; "
+    "connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; "
     "form-action 'self' https://claude.ai http://localhost:* http://127.0.0.1:*"
 )
 SECURITY_HEADERS = {
@@ -32,13 +29,9 @@ SECURITY_HEADERS = {
     "Referrer-Policy": "same-origin",
 }
 
-
-TIME_ZONE = ZoneInfo("Europe/Berlin")
 STATUS_PATH = "/status"
 # Everything below these paths needs a valid Cloudflare Access signature.
 PROTECTED = ("/authorize", STATUS_PATH)
-SYMBOLS = {history.WAITING: "…", history.RUNNING: "▶", history.DONE: "✓", history.FAILED: "✗"}
-REFRESH = '<meta http-equiv="refresh" content="10">'
 
 
 class SecurityHeaders:
@@ -57,7 +50,17 @@ class SecurityHeaders:
 class RateLimit:
     """Requests per minute and visitor, separately for each path prefix."""
 
-    LIMITS: ClassVar = {"/register": 20, "/token": 60, "/authorize": 60, "/revoke": 20, "/mcp": 120}
+    LIMITS: ClassVar = {
+        "/register": 20,
+        "/token": 60,
+        "/authorize": 60,
+        "/revoke": 20,
+        "/mcp": 120,
+        # One page of the archive loads up to 90 images.
+        "/status": 900,
+        "POST /status": 20,
+        "/assets": 300,
+    }
     DEFAULT = 120
     MAX_VISITORS = 5000
 
@@ -71,7 +74,9 @@ class RateLimit:
         prefix = "/" + scope["path"].split("/")[1]
         client = scope.get("client")
         visitor = Headers(scope=scope).get("cf-connecting-ip") or (client[0] if client else "")
-        if self._is_over_limit((prefix if prefix in self.LIMITS else "", visitor)):
+        group = f"{scope['method']} {prefix}"
+        group = group if group in self.LIMITS else prefix if prefix in self.LIMITS else ""
+        if self._is_over_limit((group, visitor)):
             response = PlainTextResponse("Zu viele Anfragen", 429, {"Retry-After": "60"})
             return await response(scope, receive, send)
         await self.app(scope, receive, send)
@@ -108,51 +113,23 @@ class RequireAccess:
         await self.app(scope, receive, send)
 
 
-PAGE = """<!doctype html>
-<html lang="de">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-{head}
-<title>Clipleser</title>
-<style>
-:root {{ color-scheme: light dark; }}
-body {{ font: 1.0625rem/1.5 system-ui, sans-serif; max-width: 30rem; margin: 0 auto;
-  padding: 3rem 1.25rem; }}
-h1 {{ font-size: 1.5rem; }}
-form {{ display: flex; gap: .75rem; margin-top: 2rem; }}
-button {{ font: inherit; padding: .75rem 1.25rem; border-radius: .5rem; border: 1px solid;
-  cursor: pointer; }}
-ul {{ list-style: none; padding: 0; }}
-li {{ padding: 1rem 0; border-top: 1px solid color-mix(in srgb, currentColor 25%, transparent); }}
-li p {{ margin: .25rem 0 0; overflow-wrap: anywhere; }}
-li a {{ color: inherit; display: inline-block; padding: .6rem 0; }}
-small {{ font-size: .9rem; }}
-button[value=ja] {{ background: #1f5fbf; border-color: #1f5fbf; color: #fff; }}
-</style>
-</head>
-<body>
-{body}
-</body>
-</html>
-"""
+def is_same_origin(request: Request, public_url: str) -> bool:
+    """Forms are only accepted from our own pages, never from another site."""
+    return request.headers.get("origin") == public_url
 
 
-def _page(body: str, status: int = 200, head: str = "") -> Response:
-    content = PAGE.format(body=body, head=head)
-    return HTMLResponse(content, status, {"Cache-Control": "no-store"})
+def _message(title: str, text: str, status: int) -> Response:
+    return render.page("confirm.html", status, title=title, text=text, request_id=None)
 
 
 def _expired() -> Response:
-    return _page(
-        "<h1>Anfrage abgelaufen</h1><p>Bitte starte die Verbindung in Claude noch einmal.</p>", 400
-    )
+    return _message("Anfrage abgelaufen", "Bitte starte die Verbindung in Claude noch einmal.", 400)
 
 
 async def confirm(request: Request, provider: OAuthProvider, public_url: str) -> Response:
     if request.method == "POST":
-        if request.headers.get("origin") != public_url:
-            return _page("<h1>Abgelehnt</h1><p>Die Anfrage kam von einer anderen Seite.</p>", 403)
+        if not is_same_origin(request, public_url):
+            return _message("Abgelehnt", "Die Anfrage kam von einer anderen Seite.", 403)
         form = await request.form(max_files=0, max_fields=5)
         target = provider.finish(str(form.get("request", "")), form.get("antwort") == "ja")
         return (
@@ -165,55 +142,12 @@ async def confirm(request: Request, provider: OAuthProvider, public_url: str) ->
         return _expired()
     client, params = pending
     host = urlsplit(str(params.redirect_uri)).hostname or ""
-    note = ""
-    if host in LOOPBACK_HOSTS:
-        note = (
-            "<p>Das ist ein Programm auf dem Rechner, an dem du gerade sitzt. Bestätige nur, "
-            "wenn du die Verbindung eben selbst in Claude Code gestartet hast.</p>"
-        )
-    return _page(
-        "<h1>Clipleser verbinden?</h1>"
-        f"<p><strong>{html.escape(client.client_name or 'Unbekanntes Programm')}</strong> möchte "
-        "TikTok-Videos über Clipleser auswerten.</p>"
-        f"<p>Die Antwort geht an <strong>{html.escape(host)}</strong>.</p>{note}"
-        f'<form method="post" action="{CONFIRM_PATH}">'
-        f'<input type="hidden" name="request" value="{html.escape(request_id)}">'
-        '<button name="antwort" value="ja">Verbinden</button>'
-        '<button name="antwort" value="nein">Ablehnen</button></form>'
-    )
-
-
-def _status_entry(video_id: str, entry: dict) -> str:
-    tiktok_id, mode = parse_video_id(video_id)
-    when = datetime.fromtimestamp(entry["time"], TIME_ZONE).strftime("%d.%m.%Y, %H:%M Uhr")
-    facts = [when, f"Modus {mode}"]
-    if "seconds" in entry:
-        facts.append(f"Dauer der Auswertung: {entry['seconds']} s")
-    lines = [f"<strong>{SYMBOLS[entry['state']]} {entry['state'].capitalize()}</strong>"]
-    if entry.get("error"):
-        lines.append(f"<p>{html.escape(entry['error'])}</p>")
-    title = ": ".join(filter(None, [entry.get("uploader"), entry.get("description")]))
-    if title:
-        lines.append(f"<p>{html.escape(title)}</p>")
-    lines.append(f"<p><small>{' · '.join(facts)}</small></p>")
-    lines.append(
-        f'<a href="https://www.tiktok.com/@_/video/{tiktok_id}" rel="noreferrer">'
-        "Video bei TikTok öffnen</a>"
-    )
-    return f"<li>{''.join(lines)}</li>"
-
-
-def status(library: Library, retention_days: int) -> Response:
-    entries = library.history.latest()
-    if not entries:
-        return _page(
-            "<h1>Clipleser</h1><p>Noch keine Videos. Schick Claude einen TikTok-Link, dann "
-            "erscheint er hier.</p>"
-        )
-    busy = any(entry["state"] in (history.WAITING, history.RUNNING) for _, entry in entries)
-    items = "".join(_status_entry(video_id, entry) for video_id, entry in entries)
-    return _page(
-        f"<h1>Letzte Videos</h1><p>Einträge verschwinden nach {retention_days} Tagen.</p>"
-        f"<ul>{items}</ul>",
-        head=REFRESH if busy else "",
+    return render.page(
+        "confirm.html",
+        title="Clipleser verbinden?",
+        client_name=client.client_name or "Unbekanntes Programm",
+        host=host,
+        is_local=host in LOOPBACK_HOSTS,
+        request_id=request_id,
+        action=CONFIRM_PATH,
     )

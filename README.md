@@ -13,7 +13,7 @@
 
 ---
 
-Claude kann kein Video ansehen. Clipleser ist ein MCP-Server, der das übernimmt: Du schickst Claude einen TikTok-Link, Clipleser lädt das Video und gibt Claude die Beschreibung, den gesprochenen Text und Bilder daraus, jeweils mit Zeitangabe. Die Zusammenfassung schreibt Claude. Alles läuft auf dem eigenen Server, auch die Spracherkennung, ohne zusätzlichen API-Schlüssel.
+Claude kann kein Video ansehen. Clipleser ist ein MCP-Server, der das übernimmt: Du schickst Claude einen TikTok-Link, Clipleser lädt das Video und gibt Claude die Beschreibung, den gesprochenen Text und Bilder daraus, jeweils mit Zeitangabe. Die Zusammenfassung schreibt Claude. Jedes Video bleibt in einem Archiv, das du im Browser nach Themen filterst. Alles läuft auf dem eigenen Server, auch die Spracherkennung, ohne zusätzlichen API-Schlüssel.
 
 ## So funktioniert's
 
@@ -22,6 +22,15 @@ Claude kann kein Video ansehen. Clipleser ist ein MCP-Server, der das übernimmt
 3. Claude bekommt den Text und die ersten Bilder und holt weitere nach, wenn es sie braucht.
 
 Dauert eine Auswertung länger als etwa eine Minute, meldet Clipleser das, und Claude holt das Ergebnis danach ab.
+
+### Archiv
+
+Unter `https://clipleser.example.com/status` liegen alle gelesenen Videos, bis du sie löschst:
+
+- Vorschaubild, Beschreibung, Bilder und gesprochener Text mit Zeitangabe
+- automatische Tags aus Themen und Hashtags zum Filtern und Sortieren
+- Originalvideo herunterladen, Text oder Transkript kopieren, Daten als JSON
+- TikTok-Link direkt einfügen, ohne Umweg über Claude
 
 ### Werkzeuge
 
@@ -79,7 +88,7 @@ Danach genügt eine Nachricht wie „Fass mir dieses Video zusammen“ mit dem L
 - **Kein Zugang ohne Anmeldung:** Der MCP-Zugang ist mit OAuth geschützt. Die Bestätigungsseite liegt hinter Cloudflare Access, dessen Signatur die App zusätzlich selbst prüft.
 - **Nur TikTok:** Clipleser ruft nur `https`-Adressen von TikTok ab und prüft auch Weiterleitungen.
 - **Fremder Inhalt bleibt Information:** Text aus Videos wird für Claude als fremder Inhalt gekennzeichnet, nicht als Anweisung.
-- **Kurz gespeichert:** Videos und Ergebnisse werden nach 7 Tagen gelöscht. Beschreibung, Text und Bilder gehen an Claude, sonst an niemanden.
+- **Archiv nur für dich:** Die Oberfläche liegt hinter Cloudflare Access und lädt nichts von fremden Servern. Beschreibung, Text und Bilder gehen nur an Claude, wenn du dort danach fragst.
 
 ## Stand
 
@@ -88,7 +97,8 @@ Danach genügt eine Nachricht wie „Fass mir dieses Video zusammen“ mit dem L
 | 0 | Download-Test auf dem Server | bestanden am 23.12.2026, 5 von 5 Links geladen |
 | 1 | OAuth, beide Modi, Deployment | fertig am 24.12.2026 |
 | 2 | Verbindung mit claude.ai und Claude Code, 5 Videos geprüft | bestanden am 24.12.2026 |
-| 3 | Statusseite | fertig am 24.12.2026, damit ist Schluss |
+| 3 | Statusseite | fertig am 24.12.2026 |
+| 4 | Archiv und neue Oberfläche | fertig am 25.12.2026, damit ist Schluss |
 
 Clipleser bleibt bewusst klein. Ziel, Entscheidungen und Grenzen stehen im [Konzept](docs/KONZEPT.md).
 

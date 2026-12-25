@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Zugänge · Clipleser{% endblock %}
+{% block content %}
+<main class="page">
+  <h1>Zugänge</h1>
+  <p class="description">Diese Programme dürfen über MCP Videos lesen. Für einen neuen Zugang trägst du diese Adresse in Claude als Connector ein.</p>
+  <div class="reader">
+    <label class="hidden" for="mcp-url">MCP-Adresse</label>
+    <input id="mcp-url" type="text" readonly value="{{ mcp_url }}">
+    <button type="button" class="primary" data-copy="mcp-url">Adresse kopieren</button>
+  </div>
+  <h2>Verbunden</h2>
+  {% if connections %}
+  <ul class="rows">
+    {% for connection in connections %}
+    <li>
+      <span class="entry-text"><strong>{{ connection.name }}</strong><span class="meta">seit {{ connection.connected | date }} · zuletzt aktiv {{ connection.last_used | ago }}</span></span>
+      <button type="button" data-open="disconnect-{{ loop.index }}" aria-label="{{ connection.name }} trennen">Trennen</button>
+      <dialog id="disconnect-{{ loop.index }}" aria-labelledby="disconnect-title-{{ loop.index }}">
+        <h2 class="dialog-title" id="disconnect-title-{{ loop.index }}">{{ connection.name }} trennen?</h2>
+        <p>Dieser Zugang kann danach keine Videos mehr lesen, bis du ihn in Claude neu verbindest. Das Archiv bleibt erhalten.</p>
+        <form method="post" action="/status/zugaenge" class="actions">
+          <input type="hidden" name="zugang" value="{{ connection.client_id }}">
+          <button type="button" data-close>Abbrechen</button>
+          <button class="danger">Zugang trennen</button>
+        </form>
+      </dialog>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="empty">Noch kein Programm verbunden.</p>
+  {% endif %}
+</main>
+{% endblock %}

@@ -11,13 +11,15 @@ from mcp.server.auth.settings import AuthSettings, ClientRegistrationOptions, Re
 from mcp.server.transport_security import TransportSecuritySettings
 from starlette.applications import Starlette
 from starlette.requests import Request
-from starlette.responses import JSONResponse, Response
+from starlette.responses import JSONResponse, RedirectResponse, Response
 from starlette.types import ASGIApp
 
+from clipleser import render
 from clipleser.access import AccessVerifier
 from clipleser.config import Settings
 from clipleser.library import Library
 from clipleser.oauth import CONFIRM_PATH, SCOPE, OAuthProvider
+from clipleser.pages import register_pages
 from clipleser.tools import INSTRUCTIONS, register_tools
 from clipleser.web import (
     STATUS_PATH,
@@ -25,7 +27,6 @@ from clipleser.web import (
     RequireAccess,
     SecurityHeaders,
     confirm,
-    status,
 )
 
 
@@ -69,9 +70,12 @@ def create_app(
     async def confirm_page(request: Request) -> Response:
         return await confirm(request, provider, settings.public_url)
 
-    @server.custom_route(STATUS_PATH, methods=["GET"])
-    async def status_page(_request: Request) -> Response:
-        return status(library, settings.retention_days)
+    @server.custom_route("/", methods=["GET"])
+    async def start(_request: Request) -> Response:
+        return RedirectResponse(STATUS_PATH, 303)
+
+    server.custom_route("/assets/{path:path}", methods=["GET"])(render.asset)
+    register_pages(server, library, provider, client, settings)
 
     app = server.streamable_http_app(
         stateless_http=True,

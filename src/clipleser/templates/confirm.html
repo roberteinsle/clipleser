@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block body %}
+<header class="top"><span class="logo"><span class="mark"></span>Clipleser</span></header>
+<main class="page">
+  <h1>{{ title }}</h1>
+  {% if request_id %}
+  <p class="description"><strong>{{ client_name }}</strong> möchte TikTok-Videos über Clipleser auswerten.</p>
+  <p class="description">Die Antwort geht an <strong>{{ host }}</strong>.</p>
+  {% if is_local %}
+  <p class="description">Das ist ein Programm auf dem Rechner, an dem du gerade sitzt. Bestätige nur, wenn du die Verbindung eben selbst in Claude Code gestartet hast.</p>
+  {% endif %}
+  <form method="post" action="{{ action }}" class="actions">
+    <input type="hidden" name="request" value="{{ request_id }}">
+    <button name="antwort" value="nein">Ablehnen</button>
+    <button class="primary" name="antwort" value="ja">Verbinden</button>
+  </form>
+  {% else %}
+  <p class="description">{{ text }}</p>
+  {% endif %}
+</main>
+{% endblock %}

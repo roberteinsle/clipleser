@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Einstellungen · Clipleser{% endblock %}
+{% block content %}
+<main class="page">
+  <h1>Einstellungen</h1>
+  <p class="description">Diese Werte sind auf dem Server festgelegt und hier nur zu sehen.</p>
+  <h2>Archiv</h2>
+  <dl class="rows">
+    <div><dt>Gespeicherte Videos</dt><dd>{{ count }}</dd></div>
+    <div><dt>Belegter Speicher</dt><dd>{{ used | size }}</dd></div>
+    <div><dt>Frei auf dem Server</dt><dd>{{ free | size }}</dd></div>
+    <div><dt>Aufbewahrung</dt><dd>dauerhaft, bis du löschst</dd></div>
+    <div><dt>Keine neuen Videos unter</dt><dd>{{ settings.min_free_gb }} GB frei</dd></div>
+  </dl>
+  <h2>Lesen</h2>
+  <dl class="rows">
+    <div><dt>Quelle</dt><dd>nur TikTok</dd></div>
+    <div><dt>Längstes Video</dt><dd>{{ settings.max_duration_seconds // 60 }} Minuten</dd></div>
+    <div><dt>Größtes Video</dt><dd>{{ settings.max_filesize_mb }} MB</dd></div>
+    <div><dt>Spracherkennung</dt><dd>Whisper {{ settings.whisper_model }}</dd></div>
+    <div><dt>Version</dt><dd>{{ app_version }}</dd></div>
+  </dl>
+</main>
+{% endblock %}

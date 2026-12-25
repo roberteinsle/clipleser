@@ -9,6 +9,7 @@ import json
 import logging
 import secrets
 import time
+from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -69,6 +70,15 @@ class Client(OAuthClientInformationFull):
         if not is_allowed_redirect(str(checked)):
             raise InvalidRedirectUriError("Redirect URI is not allowed")
         return checked
+
+
+@dataclass(frozen=True)
+class Connection:
+    client_id: str
+    name: str
+    connected: float
+    # When the client last fetched new tokens, which it does at least once an hour while in use.
+    last_used: float
 
 
 class OAuthProvider(OAuthAuthorizationServerProvider[AuthorizationCode, RefreshToken, AccessToken]):
@@ -177,6 +187,37 @@ class OAuthProvider(OAuthAuthorizationServerProvider[AuthorizationCode, RefreshT
         )
         logger.info("Approved client %s", client.client_id)
         return construct_redirect_uri(redirect_uri, code=code, state=params.state)
+
+    # Overview for the operator
+
+    def connections(self) -> list[Connection]:
+        """Programs that can use Clipleser right now, the last used one first."""
+        now = time.time()
+        found: dict[str, float] = {}
+        for token in self._tokens.values():
+            if token["kind"] == "refresh" and token["expires_at"] > now:
+                issued = token["expires_at"] - REFRESH_TOKEN_SECONDS
+                found[token["client_id"]] = max(issued, found.get(token["client_id"], 0))
+        connections = []
+        for client_id, last_used in found.items():
+            if entry := self._clients.get(client_id):
+                on_web = CLAUDE_CALLBACK in entry["info"]["redirect_uris"]
+                connections.append(
+                    Connection(
+                        client_id=client_id,
+                        name="claude.ai" if on_web else "Claude Code",
+                        connected=entry["created"],
+                        last_used=last_used,
+                    )
+                )
+        return sorted(connections, key=lambda connection: connection.last_used, reverse=True)
+
+    def disconnect(self, client_id: str) -> None:
+        self._clients.pop(client_id, None)
+        self._tokens = {k: v for k, v in self._tokens.items() if v["client_id"] != client_id}
+        self._codes = {k: v for k, v in self._codes.items() if v.client_id != client_id}
+        self._save()
+        logger.info("Disconnected client %s", client_id)
 
     # Tokens
 

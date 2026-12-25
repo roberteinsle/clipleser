@@ -269,7 +269,8 @@ def test_registration_is_rate_limited(web):
 
 def test_health_and_unknown_paths(web):
     assert web.get("/health").json() == {"status": "ok"}
-    assert web.get("/").status_code == 404
+    assert web.get("/").headers["location"] == "/status"
+    assert web.get("/unknown").status_code == 404
     assert web.get("/health").headers["x-frame-options"] == "DENY"
 
 

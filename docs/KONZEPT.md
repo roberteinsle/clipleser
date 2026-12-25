@@ -1,6 +1,6 @@
 # Konzept: Clipleser
 
-Stand: 23.12.2026, Entscheidungen eingearbeitet
+Stand: 25.12.2026, um das Archiv erweitert (Abschnitt 6)
 
 Private Adressen, Servernamen und Personennamen sind nach `docs/STANDARDS.md` („Keine persönlichen Daten“) durch Platzhalter ersetzt: `clipleser.example.com` steht für die echte Adresse, „Nur Betreiber“ für die Access-Policy.
 
@@ -10,7 +10,9 @@ Claude kann kein Video ansehen. Die App lädt ein TikTok-Video und gibt Claude d
 
 **Erfolg:** Link in den Chat, ohne Nacharbeit kommt eine brauchbare Zusammenfassung von Bild und Ton zurück. Geprüft an 5 echten Videos.
 
-**Gehört nicht dazu:** Videoarchiv, Benutzerverwaltung, eigene KI-Zusammenfassungen (das macht Claude), Handy-App.
+**Dazu gekommen am 25.12.2026:** Jedes gelesene Video bleibt dauerhaft in einem Archiv, mit Vorschaubild, Tags, Text zum Kopieren und Originalvideo zum Herunterladen.
+
+**Gehört nicht dazu:** Benutzerverwaltung, eigene KI-Zusammenfassungen (das macht Claude), Handy-App.
 
 ## 2. Ablauf
 
@@ -47,7 +49,8 @@ Claude wählt den Modus selbst und kann ein Video im anderen Modus erneut auswer
 | Bilder | ffmpeg | alle 2 Sekunden ein Bild, höchstens 40, fast gleiche fallen weg, detailreiche werden stärker komprimiert |
 | Transkript | faster-whisper, Modell `small`, auf der CPU | lokal, kein API-Key |
 | Ablage | Dateien im Docker-Volume | keine Datenbank nötig |
-| Oberfläche | eine Statusseite | siehe Abschnitt 6 |
+| Tags | Wortlisten in `tags.py` und Hashtags | ohne KI-Dienst, ohne Kosten, nachvollziehbar |
+| Oberfläche | Jinja2-Vorlagen, eine CSS- und eine JS-Datei | kein Build-Schritt, siehe Abschnitt 6 |
 
 Ein Container, keine Datenbank, keine Warteschlange als eigener Dienst. Videos werden nacheinander verarbeitet.
 
@@ -57,19 +60,29 @@ Ein Container, keine Datenbank, keine Warteschlange als eigener Dienst. Videos w
 - **Adresse:** `clipleser.example.com`, eine Subdomain der vorhandenen Domain, keine neue Domain
 - **Deployment nach Standard:** GitHub → Action baut das Image → GHCR → Coolify-Compose mit `image: ghcr.io/…:latest`
 - **Bedarf:** im Test rund 850 MB RAM, 1,5 GB Image, dazu das Whisper-Modell. Limit 3 GB RAM
-- **Aufbewahrung:** 7 Tage, dann werden Video und Ergebnis gelöscht. Kein Backup nötig
+- **Aufbewahrung:** dauerhaft, bis du ein Video löschst. Das Volume gehört deshalb ins Backup
+- **Speicherplatz:** Unter 5 GB freiem Platz nimmt Clipleser keine neuen Videos an
 - **Überwachung:** `/health` in Uptime Kuma
 - **Updates:** yt-dlp aktualisiert sich bei jedem Containerstart
 
-## 6. Statusseite
+## 6. Archiv
 
-Eine Seite mit den letzten Videos, ihrem Status und der Fehlermeldung, falls etwas schiefging. Kein Upload, keine Einstellungen. Zugriff über Cloudflare Access mit der Policy „Nur Betreiber“.
+Die Weboberfläche liegt unter `/status` und damit hinter derselben Access-Anwendung wie bisher. Aussehen: `docs/DESIGN.md`.
+
+- **Videos:** Link einfügen und lesen, Liste mit Vorschaubild, Titel, Tags und Status. Filtern nach Tag, sortieren nach Datum oder Thema.
+- **Ein Video:** Beschreibung, Bilder, gesprochener Text mit Zeitangabe. Originalvideo herunterladen, alles oder nur das Transkript kopieren, Daten als JSON, löschen.
+- **Zugänge:** verbundene Programme sehen und trennen.
+- **Einstellungen:** Speicherplatz und Grenzen, nur zum Ansehen.
+
+**Titel:** TikTok kennt keine. Angezeigt wird der erste Satz der Beschreibung.
+
+**Tags:** höchstens zwei Themen aus einer festen Liste, dazu bis zu fünf Hashtags ohne Füllwörter wie `#fyp`. Ein Thema zählt ab einem passenden Wort in der Beschreibung oder zwei im gesprochenen Text. Tags werden nicht gespeichert, sondern beim Start berechnet: Eine bessere Wortliste gilt sofort für das ganze Archiv.
 
 ## 7. Sicherheit
 
 - **Anmeldung:** Clipleser bringt OAuth selbst mit. Du trägst in claude.ai nur `https://clipleser.example.com/mcp` ein, wirst zur Anmeldung geleitet und bestätigst einmal. Danach erneuert Claude den Zugang selbst.
 - **Kein eigenes Passwort:** Die Bestätigungsseite liegt hinter Cloudflare Access mit „Nur Betreiber“. Die App prüft zusätzlich die Signatur von Cloudflare, damit niemand die Seite am Schutz vorbei aufruft.
-- **Was Access schützt:** nur `/authorize` und die Statusseite. `/mcp`, `/token`, `/register` und `/.well-known/` bleiben für Claude erreichbar und sind über OAuth abgesichert, sonst kommt Claude nicht durch.
+- **Was Access schützt:** nur `/authorize` und alles unter `/status`. `/mcp`, `/token`, `/register` und `/.well-known/` bleiben für Claude erreichbar und sind über OAuth abgesichert, sonst kommt Claude nicht durch.
 - **Rücksprungadressen:** nur claude.ai und Claude Code auf dem eigenen Rechner.
 - **Erlaubte Links:** nur https und nur TikTok, damit niemand über die App interne Adressen abruft.
 - **Grenzen:** 15 Minuten Länge, 300 MB je Video.
@@ -93,8 +106,9 @@ Eine Seite mit den letzten Videos, ihrem Status und der Fehlermeldung, falls etw
 | 1 | Repo `clipleser`, OAuth, beide Modi, Deployment | `/health` antwortet, ohne Anmeldung kommt niemand an `/mcp` |
 | 2 | Connector in claude.ai und Claude Code | 5 Videos brauchbar ausgewertet, beide Videoarten dabei |
 | 3 | Statusseite | nur der Betreiber kommt hinein |
+| 4 | Archiv und neue Oberfläche, am 25.12.2026 nachträglich beschlossen | Videos bleiben, sind nach Themen filterbar und herunterladbar |
 
-Nach Etappe 3 ist Schluss. Weitere Wünsche kommen als Issue mit Label `idee` ins Repo.
+Nach Etappe 4 ist Schluss. Weitere Wünsche kommen als Issue mit Label `idee` ins Repo.
 
 **Etappe 0, Befehl auf der VM.** Er lädt das Video wirklich herunter; `--simulate` prüft nur die Metadaten. Die Datei verschwindet mit dem Container.
 

@@ -1,0 +1,394 @@
+import json
+import os
+import shutil
+import time
+
+import pytest
+from conftest import ACCESS, PUBLIC_URL, FakeTranscriber, FakeVerifier
+from starlette.testclient import TestClient
+from test_oauth import sign_in
+from test_tools import ID, URL, call  # noqa: F401
+
+from clipleser import history, media, render
+from clipleser.app import create_app
+from clipleser.history import History
+from clipleser.library import Library
+
+TIKTOK_ID = "7106594312292453675"
+DETAIL = f"/status/{TIKTOK_ID}"
+FORM = {**ACCESS, "origin": PUBLIC_URL}
+
+
+def page(web, path="/status", status=200):
+    response = web.get(path, headers=ACCESS)
+    assert response.status_code == status
+    return response.text
+
+
+def store(settings, tiktok_id, description="Ein Test", added=1.0, spoken="", folder="sprache"):
+    """Put a finished video into the archive without processing one."""
+    path = settings.videos_dir / tiktok_id
+    (path / folder).mkdir(parents=True)
+    info = {"id": tiktok_id, "url": URL, "uploader": "erika", "description": description}
+    info |= {"timestamp": None, "duration": 48.0, "has_audio": True, "added": added}
+    segments = [{"second": 0.0, "text": spoken}] if spoken else []
+    (path / "info.json").write_text(json.dumps(info))
+    (path / "transcript.json").write_text(json.dumps({"language": "de", "segments": segments}))
+    (path / folder / media.FRAMES_FILE).write_text("[]")
+    return path
+
+
+@pytest.fixture
+def open_web(settings):
+    """Starts the app after the test has filled the archive."""
+    clients = []
+
+    def start():
+        app = create_app(settings, Library(settings, FakeTranscriber()), FakeVerifier())
+        client = TestClient(app, base_url=PUBLIC_URL, follow_redirects=False)
+        clients.append(client)
+        return client.__enter__()
+
+    yield start
+    for client in clients:
+        client.__exit__(None, None, None)
+
+
+@pytest.mark.parametrize("headers", [{}, {"cf-access-jwt-assertion": "forged"}])
+@pytest.mark.parametrize(
+    "path",
+    ["/status", "/status/", "/status?a=/health", "/status/zugaenge", "/status/einstellungen"]
+    + [DETAIL + end for end in ("", "/video", "/vorschau", "/json", "/bild/sprache/001.webp")],
+)
+def test_needs_cloudflare_access(web, call, path, headers):  # noqa: F811
+    call("video_lesen", url=URL)
+    response = web.get(path, headers=headers)
+
+    assert response.status_code == 403
+    assert response.text == "Nur über Cloudflare Access erreichbar"
+
+
+@pytest.mark.parametrize("path", ["/status", "/status/zugaenge", DETAIL + "/loeschen"])
+def test_forms_need_access_and_the_own_origin(web, call, path):  # noqa: F811
+    call("video_lesen", url=URL)
+
+    assert web.post(path, headers={"origin": PUBLIC_URL}).status_code == 403
+    assert web.post(path, headers=ACCESS).status_code == 403
+    foreign = {**ACCESS, "origin": "https://example.com"}
+    assert web.post(path, headers=foreign).status_code == 403
+    assert "Ein Test" in page(web)
+
+
+def test_empty(web):
+    assert "Noch keine Videos gelesen." in page(web)
+    assert "MCP nicht verbunden" in page(web)
+
+
+def test_finished_video(web, call):  # noqa: F811
+    call("video_lesen", url=URL)
+    text = page(web, DETAIL)
+
+    assert "Fertig" in text
+    assert "0:06 · 2 Bilder · Transkript de · gerade" in text
+    assert "Hallo Welt" in text
+    assert "MCP verbunden · claude.ai" in text
+    assert "data-busy>" not in text
+    assert web.get(DETAIL + "/vorschau", headers=ACCESS).headers["content-type"] == "image/webp"
+    image = web.get(DETAIL + "/bild/sprache/001.webp", headers=ACCESS)
+    assert image.status_code == 200
+    assert image.headers["cache-control"].startswith("private")
+
+
+def test_original_video_can_be_downloaded(web, call, sample_video):  # noqa: F811
+    call("video_lesen", url=URL)
+    response = web.get(DETAIL + "/video", headers=ACCESS)
+
+    assert response.content == sample_video.read_bytes()
+    assert response.headers["content-type"] == "video/mp4"
+    assert "attachment" in response.headers["content-disposition"]
+    assert TIKTOK_ID in response.headers["content-disposition"]
+
+
+def test_copy_text_has_everything(open_web, settings):
+    store(settings, TIKTOK_ID, "Vögel füttern #vogelhaus", spoken="Das ist <b>Futter</b>")
+    text = page(open_web(), DETAIL)
+    copied = text.split('<pre id="full-text" hidden>')[1].split("</pre>")[0]
+
+    assert copied.splitlines() == [
+        "Vögel füttern",
+        "",
+        "Konto: @erika",
+        f"Link: {URL}",
+        "Dauer: 0:48",
+        "Tags: Tiere, vogelhaus",
+        "",
+        "Beschreibung:",
+        "Vögel füttern #vogelhaus",
+        "",
+        "Gesprochener Text:",
+        "[00:00] Das ist &lt;b&gt;Futter&lt;/b&gt;",
+    ]
+    assert '<pre id="transcript" hidden>Das ist &lt;b&gt;Futter' in text
+
+
+def test_json(web, call):  # noqa: F811
+    call("video_lesen", url=URL)
+    content = web.get(DETAIL + "/json", headers=ACCESS).json()
+
+    assert content["titel"] == "Ein Test"
+    assert content["gesprochener_text"] == [{"sekunde": 1.0, "text": "Hallo Welt"}]
+    assert content["bilder_sekunden"] == [0, 4]
+
+
+def test_videos_stay_for_good(open_web, settings):
+    path = store(settings, TIKTOK_ID, added=0)
+    os.utime(path / "info.json", (0, 0))
+    web = open_web()
+    time.sleep(0.2)
+
+    assert "Ein Test" in page(web)
+    assert path.exists()
+
+
+def test_video_from_before_the_archive_is_completed(open_web, settings, sample_video):
+    path = store(settings, TIKTOK_ID)
+    shutil.copy(sample_video, path / "video.mp4")
+    (path / "sprache" / media.FRAMES_FILE).rename(path / "sprache" / "images-1.json")
+    info = json.loads((path / "info.json").read_text())
+    del info["added"]
+    (path / "info.json").write_text(json.dumps(info))
+    leftover = settings.videos_dir / "11111"
+    leftover.mkdir()
+    old = {ID: {"state": "fertig", "time": 1.0}, "22222-sprache": {"state": "fertig", "time": 1.0}}
+    settings.history_file.write_text(json.dumps(old))
+    web = open_web()
+
+    for _ in range(100):
+        if "2 Bilder" in page(web, DETAIL):
+            break
+        time.sleep(0.1)
+    assert "2 Bilder" in page(web, DETAIL)
+    assert "gerade" in page(web, DETAIL)
+    assert "22222" not in page(web)
+    assert web.get(DETAIL + "/vorschau", headers=ACCESS).status_code == 200
+    assert not leftover.exists()
+
+
+def test_filter_and_sort(open_web, settings):
+    store(settings, "11111", "Brot backen #rezept", added=1)
+    store(settings, "22222", "Hund und Katze #dackel", added=2)
+    store(settings, "33333", "Schönen Tag", added=3)
+    web = open_web()
+
+    def titles(query):
+        text = page(web, f"/status?{query}").split('<ul class="entries">')[1]
+        found = {title: text.find(f"<strong>{title}") for title in ("Brot", "Hund", "Schönen")}
+        return [title for title in sorted(found, key=found.get) if found[title] >= 0]
+
+    assert titles("") == ["Schönen", "Hund", "Brot"]
+    assert titles("sortierung=aelteste") == ["Brot", "Hund", "Schönen"]
+    assert titles("sortierung=thema") == ["Brot", "Hund", "Schönen"]
+    assert titles("tag=Tiere") == ["Hund"]
+    assert titles("tag=dackel") == ["Hund"]
+    assert titles("anzahl=1") == ["Schönen"]
+    assert "Weitere zeigen" in page(web, "/status?anzahl=1")
+    assert "Kein Video mit diesem Tag" in page(web, "/status?tag=<script>")
+    assert "<script>" not in page(web, "/status?tag=<script>").replace("<script src", "")
+
+
+def test_reading_from_the_page(web):
+    response = web.post("/status", data={"url": f" {URL} "}, headers=FORM)
+    assert response.status_code == 303
+    assert response.headers["location"] == DETAIL
+
+    for _ in range(100):
+        if "Hallo Welt" in page(web, DETAIL):
+            break
+        time.sleep(0.1)
+    assert "Hallo Welt" in page(web, DETAIL)
+
+
+@pytest.mark.parametrize(
+    ("url", "message"),
+    [("", "Füg zuerst"), ("https://example.com/&quot;<b>", "nur https-Links von TikTok")],
+)
+def test_wrong_link_stays_in_the_field(web, url, message):
+    response = web.post("/status", data={"url": url}, headers=FORM)
+
+    assert response.status_code == 400
+    assert message in response.text
+    assert "<b>" not in response.text
+
+
+def test_reading_again_keeps_the_date(web, call, settings):  # noqa: F811
+    call("video_lesen", url=URL)
+    path = settings.videos_dir / TIKTOK_ID / "info.json"
+    before = path.read_text()
+    call("video_lesen", url=URL, modus="bildschirm")
+
+    assert path.read_text() == before
+
+
+def test_failed_video_shows_the_reason(web, call, tmp_path):  # noqa: F811
+    (tmp_path / "fail").write_text("ERROR: Your IP address is blocked from accessing this post")
+    call("video_lesen", url=URL)
+    assert "Fehler" in page(web)
+    assert "TikTok blockiert den Server" in page(web, DETAIL)
+
+    (tmp_path / "fail").unlink()
+    call("video_lesen", url=URL)
+    assert "Fertig" in page(web)
+    assert "blockiert" not in page(web, DETAIL)
+
+
+def test_failed_second_attempt_keeps_the_result(open_web, settings):
+    store(settings, TIKTOK_ID)
+    History(settings.history_file).record(ID, history.FAILED, error="kaputt")
+    text = page(open_web(), DETAIL)
+
+    assert "Fertig" in text
+    assert "kaputt" not in text
+
+
+def test_delete(web, call, settings):  # noqa: F811
+    call("video_lesen", url=URL)
+    response = web.post(DETAIL + "/loeschen", headers=FORM)
+
+    assert response.headers["location"] == "/status"
+    assert not (settings.videos_dir / TIKTOK_ID).exists()
+    assert "Noch keine Videos" in page(web)
+    page(web, DETAIL, 404)
+    assert call("video_seite", video_id=ID)["isError"]
+
+
+def test_running_video_cannot_be_deleted(web, transcriber, monkeypatch, settings):
+    original = transcriber.transcribe
+
+    def slow(folder, language, has_audio, progress):
+        progress(0.5)
+        time.sleep(1.5)
+        original(folder, language, has_audio, progress)
+
+    monkeypatch.setattr(transcriber, "transcribe", slow)
+    web.post("/status", data={"url": URL}, headers=FORM)
+    for _ in range(100):
+        if "Läuft · 72 %" in page(web):
+            break
+        time.sleep(0.05)
+    text = page(web, DETAIL)
+
+    assert "Läuft · 72 %" in text
+    assert "Ein Test" in text
+    assert "data-busy>" in text
+    assert web.post(DETAIL + "/loeschen", headers=FORM).status_code == 409
+    assert (settings.videos_dir / TIKTOK_ID).exists()
+
+
+@pytest.mark.parametrize(
+    "path",
+    ["/status/abc", "/status/123", "/status/99999", "/status/..%2F..%2Fetc"]
+    + ["/status/99999/video", "/status/99999/vorschau", "/status/99999/json"]
+    + [DETAIL + "/bild/sprache/..%2F..%2Finfo.json", DETAIL + "/bild/..%2F/001.webp"]
+    + [DETAIL + "/bild/sprache/999.webp", DETAIL + "/info.json"],
+)
+def test_unknown_addresses(open_web, settings, path):
+    store(settings, TIKTOK_ID)
+
+    assert open_web().get(path, headers=ACCESS).status_code == 404
+
+
+def test_foreign_text_is_escaped(open_web, settings):
+    store(settings, TIKTOK_ID, "<script>alert(1)</script> #<b>", spoken="<img src=x>")
+    text = page(open_web(), DETAIL)
+
+    assert "&lt;script&gt;alert(1)" in text
+    assert "<script>alert" not in text
+    assert "<img src=x>" not in text
+
+
+def test_damaged_video_does_not_stop_the_app(open_web, settings):
+    store(settings, TIKTOK_ID)
+    (store(settings, "11111") / "info.json").write_text("{")
+
+    assert "Ein Test" in page(open_web())
+
+
+def test_full_disk_stops_new_videos(web, settings, monkeypatch):
+    object.__setattr__(settings, "min_free_gb", 10**6)
+    web.post("/status", data={"url": URL}, headers=FORM)
+    for _ in range(100):
+        if "GB frei" in page(web, DETAIL):
+            break
+        time.sleep(0.05)
+
+    assert "Lösch zuerst alte Videos" in page(web, DETAIL)
+
+
+def test_disconnect(web):
+    client_id, tokens = sign_in(web)
+    assert "claude.ai trennen?" in page(web, "/status/zugaenge")
+    assert client_id in page(web, "/status/zugaenge")
+
+    web.post("/status/zugaenge", data={"zugang": client_id}, headers=FORM)
+    assert "Noch kein Programm verbunden" in page(web, "/status/zugaenge")
+    bearer = {"authorization": f"Bearer {tokens['access_token']}"}
+    assert web.post("/mcp", json={}, headers=bearer).status_code == 401
+
+
+def test_settings_page(web):
+    text = page(web, "/status/einstellungen")
+
+    assert "dauerhaft, bis du löschst" in text
+    assert "15 Minuten" in text
+
+
+def test_assets_are_local_and_colors_stay_in_the_style_sheet(web):
+    for name in ("app.css", "app.js", "fonts.css", "fonts/inter-latin-400-normal.woff2"):
+        assert web.get(f"/assets/{name}").status_code == 200
+    assert web.get("/assets/../app.py").status_code == 404
+    assert web.get("/assets/%2e%2e/app.py").status_code == 404
+    style = web.get("/assets/app.css").text
+    assert "http" not in style + web.get("/assets/fonts.css").text
+    assert "color: var(--color-accent);" not in style.replace("border-color", "")
+    assert "#" not in style.split("color-scheme: light")[1]
+
+
+def test_wording_of_times_and_sizes():
+    noon = 1_766_746_800  # 26.12.2025, 12:00 in Berlin
+    for seconds, text in [
+        (30, "gerade"),
+        (240, "vor 4 Min."),
+        (3700, "vor 1 Std."),
+        (13 * 3600, "gestern"),
+        (3 * 86400, "vor 3 Tagen"),
+        (30 * 86400, "26.11.2025"),
+    ]:
+        assert render.ago(noon - seconds, noon) == text
+    assert render.size(18.2 * 1024**2) == "18 MB"
+    assert render.size(1.5 * 1024**2) == "1,5 MB"
+    assert render.size(2.5 * 1024**3) == "2,5 GB"
+
+
+def test_restart_ends_running_videos(tmp_path):
+    path = tmp_path / "history.json"
+    History(path).record(ID, history.RUNNING)
+
+    [(_, entry)] = History(path).latest()
+    assert entry["state"] == history.FAILED
+    assert "Neustart" in entry["error"]
+
+
+def test_history_stays_small_and_survives_damage(tmp_path):
+    path = tmp_path / "history.json"
+    entries = History(path)
+    for number in range(history.MAX_ENTRIES + 5):
+        entries.record(f"{number + 10000}-sprache", history.FAILED)
+    assert len(json.loads(path.read_text())) == history.MAX_ENTRIES
+    newest = f"{10000 + history.MAX_ENTRIES + 4}-sprache"
+    assert entries.latest()[0][0] == newest
+
+    entries.forget(newest, "unknown")
+    assert newest not in dict(entries.latest())
+
+    path.write_text("{")
+    assert History(path).latest() == []
