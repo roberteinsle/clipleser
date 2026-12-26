@@ -81,6 +81,14 @@ class Projects:
         write_json(self._path, [{"id": p.id, "name": p.name} for p in self._projects.values()])
 
 
+def counts(projects: list[Project], marks: dict[str, str]) -> str:
+    """How often each state occurs, for the folded list of one video."""
+    found = [marks.get(project.id, OPEN) for project in projects]
+    return " · ".join(
+        f"{found.count(state)} {label.lower()}" for state, label in LABELS.items() if state in found
+    )
+
+
 def summary(projects: list[Project], marks: dict[str, str]) -> str:
     """One line for the list: what is still open, otherwise where the video was used."""
     names = {

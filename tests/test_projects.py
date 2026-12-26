@@ -41,6 +41,7 @@ def test_mark_a_video_per_project(open_web, settings):  # noqa: F811
     expected = {"Blog": "Umgesetzt", "Garten am Haus": "Offen", "Werkstatt": "Nicht nötig"}
     assert states(web) == expected
     assert "1 offen: Garten am Haus" in page(web)
+    assert "1 offen · 1 umgesetzt · 1 nicht nötig" in page(web, DETAIL)
     pressed = f'id="umgesetzt-{known["Blog"]}" class="umgesetzt" name="stand" value="umgesetzt"'
     assert f'{pressed} aria-pressed="true"' in page(web, DETAIL)
     assert page(web, DETAIL).count('aria-pressed="true"') == 3
