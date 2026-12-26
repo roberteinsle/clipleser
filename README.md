@@ -13,7 +13,7 @@
 
 ---
 
-Claude kann kein Video ansehen. Clipleser ist ein MCP-Server, der das übernimmt: Du schickst Claude einen TikTok-Link, Clipleser lädt das Video und gibt Claude die Beschreibung, den gesprochenen Text und Bilder daraus, jeweils mit Zeitangabe. Die Zusammenfassung schreibt Claude. Jedes Video bleibt in einem Archiv, das du im Browser nach Themen filterst. Alles läuft auf dem eigenen Server, auch die Spracherkennung, ohne zusätzlichen API-Schlüssel.
+Claude kann kein Video ansehen. Clipleser ist ein MCP-Server, der das übernimmt: Du schickst Claude einen TikTok-Link, Clipleser lädt das Video und gibt Claude die Beschreibung, den gesprochenen Text und Bilder daraus, jeweils mit Zeitangabe. Die Zusammenfassung schreibt Claude. Jedes Video bleibt in einem Archiv, das du im Browser durchsuchst und nach Themen filterst. Alles läuft auf dem eigenen Server, auch die Spracherkennung, ohne zusätzlichen API-Schlüssel.
 
 ## So funktioniert's
 
@@ -29,6 +29,7 @@ Dauert eine Auswertung länger als etwa eine Minute, meldet Clipleser das, und C
 Unter `https://clipleser.example.com/status` liegen alle gelesenen Videos, bis du sie löschst:
 
 - Vorschaubild, Beschreibung, Bilder und gesprochener Text mit Zeitangabe
+- Suche über Titel, Beschreibung, gesprochenen Text, Tags und Konto, mit Fundstelle und Zeitangabe. Endungen, Umlaute und Tippfehler stören nicht, `"…"` sucht den genauen Wortlaut
 - automatische Tags aus Themen und Hashtags und eigene Tags zum Filtern und Sortieren
 - Originalvideo oder Originalfotos herunterladen, Text oder Transkript kopieren, Daten als JSON
 - TikTok-Link direkt einfügen, ohne Umweg über Claude
@@ -101,7 +102,8 @@ Danach genügt eine Nachricht wie „Fass mir dieses Video zusammen“ mit dem L
 | 2 | Verbindung mit claude.ai und Claude Code, 5 Videos geprüft | bestanden am 24.12.2026 |
 | 3 | Statusseite | fertig am 24.12.2026 |
 | 4 | Archiv und neue Oberfläche | fertig am 25.12.2026 |
-| 5 | Foto-Beiträge | fertig am 26.12.2026, damit ist Schluss |
+| 5 | Foto-Beiträge | fertig am 26.12.2026 |
+| 6 | Suche im Archiv | fertig am 26.12.2026, damit ist Schluss |
 
 Clipleser bleibt bewusst klein. Ziel, Entscheidungen und Grenzen stehen im [Konzept](docs/KONZEPT.md).
 

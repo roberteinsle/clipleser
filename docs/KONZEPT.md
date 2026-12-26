@@ -1,6 +1,6 @@
 # Konzept: Clipleser
 
-Stand: 26.12.2026, um Foto-Beiträge und Archiv-Links erweitert
+Stand: 26.12.2026, um Foto-Beiträge, Archiv-Links und Suche erweitert
 
 Private Adressen, Servernamen und Personennamen sind nach `docs/STANDARDS.md` („Keine persönlichen Daten“) durch Platzhalter ersetzt: `clipleser.example.com` steht für die echte Adresse, „Nur Betreiber“ für die Access-Policy.
 
@@ -12,7 +12,7 @@ Claude kann kein Video ansehen. Die App lädt ein TikTok-Video und gibt Claude d
 
 **Dazu gekommen am 25.12.2026:** Jedes gelesene Video bleibt dauerhaft in einem Archiv, mit Vorschaubild, Tags, Text zum Kopieren und Originalvideo zum Herunterladen.
 
-**Dazu gekommen am 26.12.2026:** Auch Foto-Beiträge lassen sich lesen. Claude nimmt außerdem Links zum eigenen Archiv an.
+**Dazu gekommen am 26.12.2026:** Auch Foto-Beiträge lassen sich lesen. Claude nimmt außerdem Links zum eigenen Archiv an. Das Archiv bekommt eine Suche.
 
 **Gehört nicht dazu:** Benutzerverwaltung, eigene KI-Zusammenfassungen (das macht Claude), Handy-App.
 
@@ -57,6 +57,7 @@ Claude wählt den Modus selbst und kann ein Video im anderen Modus erneut auswer
 | Transkript | faster-whisper, Modell `small`, auf der CPU | lokal, kein API-Key |
 | Ablage | Dateien im Docker-Volume | keine Datenbank nötig |
 | Tags | Wortlisten in `tags.py` und Hashtags | ohne KI-Dienst, ohne Kosten, nachvollziehbar |
+| Suche | eigener Wortindex im Arbeitsspeicher, `search.py` | kein Suchdienst, keine Kosten, deutsche Endungen und zusammengesetzte Wörter |
 | Oberfläche | Jinja2-Vorlagen, eine CSS- und eine JS-Datei | kein Build-Schritt, siehe Abschnitt 6 |
 
 Ein Container, keine Datenbank, keine Warteschlange als eigener Dienst. Videos werden nacheinander verarbeitet.
@@ -81,6 +82,15 @@ Die Weboberfläche liegt unter `/status` und damit hinter derselben Access-Anwen
 - **Ein Foto-Beitrag:** wie ein Video, aber mit Fotos statt Bildern und ohne gesprochenen Text. Die Originalfotos gibt es als ZIP-Datei.
 - **Zugänge:** verbundene Programme sehen und trennen.
 - **Einstellungen:** Speicherplatz und Grenzen, nur zum Ansehen.
+
+**Suche:** über Titel, Tags, Konto, Beschreibung und gesprochenen Text, in dieser Gewichtung.
+
+- Alle Wörter müssen vorkommen. Gibt es kein solches Video, erscheinen die mit den meisten Wörtern, mit Hinweis.
+- Endungen, Umlaute und Teile zusammengesetzter Wörter zählen als Treffer, aber weniger als das genaue Wort.
+- Kommt ein Wort im ganzen Archiv nicht vor, gilt es als Tippfehler und das ähnlichste Wort zählt.
+- Wörter in Anführungszeichen müssen genau so hintereinander stehen.
+- Jeder Treffer zeigt bis zu zwei Fundstellen mit Zeitangabe, ein Klick führt an die Stelle im Text.
+- Nicht auffindbar ist Text, der nur im Bild steht. Eine Suche nach Bedeutung gibt es nicht, dafür bräuchte es ein weiteres Sprachmodell.
 
 **Titel:** TikTok kennt keine. Angezeigt wird der erste Satz der Beschreibung.
 
@@ -119,8 +129,9 @@ Die Weboberfläche liegt unter `/status` und damit hinter derselben Access-Anwen
 | 3 | Statusseite | nur der Betreiber kommt hinein |
 | 4 | Archiv und neue Oberfläche, am 25.12.2026 nachträglich beschlossen | Videos bleiben, sind nach Themen filterbar und herunterladbar |
 | 5 | Foto-Beiträge, am 26.12.2026 nachträglich beschlossen | alle Fotos eines Beitrags kommen lesbar bei Claude an |
+| 6 | Suche im Archiv, am 26.12.2026 nachträglich beschlossen | Wörter aus Beschreibung und gesprochenem Text führen zum Video |
 
-Nach Etappe 5 ist Schluss. Weitere Wünsche kommen als Issue mit Label `idee` ins Repo.
+Nach Etappe 6 ist Schluss. Weitere Wünsche kommen als Issue mit Label `idee` ins Repo.
 
 **Etappe 0, Befehl auf der VM.** Er lädt das Video wirklich herunter; `--simulate` prüft nur die Metadaten. Die Datei verschwindet mit dem Container.
 

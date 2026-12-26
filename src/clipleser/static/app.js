@@ -1,6 +1,6 @@
 "use strict";
 
-// Copy buttons, dialogs, and lists that refresh while a video is being read.
+// Copy buttons, dialogs, search while typing, and lists that refresh while a video is being read.
 
 async function copy(button) {
   const source = document.getElementById(button.dataset.copy);
@@ -41,22 +41,55 @@ if (selected && matchMedia("(min-width: 900px)").matches) {
   selected.scrollIntoView({ block: "nearest" });
 }
 
+// Fetches list and video from an address of the archive. The search field stays as it is.
+async function load(address) {
+  const response = await fetch(address);
+  if (!response.ok || response.redirected) return null;
+  const page = new DOMParser().parseFromString(await response.text(), "text/html");
+  return () => {
+    const main = document.querySelector("main");
+    const next = page.querySelector("main");
+    for (const id of ["list", "detail"]) {
+      const [old, fresh] = [document.getElementById(id), page.getElementById(id)];
+      if (old.innerHTML !== fresh.innerHTML) old.innerHTML = fresh.innerHTML;
+    }
+    main.className = next.className;
+    main.toggleAttribute("data-busy", next.hasAttribute("data-busy"));
+  };
+}
+
+const search = document.getElementById("search");
+let searches = 0;
+
+async function searchNow() {
+  const number = ++searches;
+  const values = [...new FormData(search)].filter(([, value]) => value.trim());
+  const address = values.length ? `/status?${new URLSearchParams(values)}` : "/status";
+  try {
+    const show = await load(address);
+    // An older answer must not replace a newer one.
+    if (!show || number !== searches) return;
+    show();
+    history.replaceState(null, "", address);
+  } catch {
+    // Offline: the button still works once the server is back.
+  }
+}
+
+search?.addEventListener("input", () => {
+  clearTimeout(search.timer);
+  search.timer = setTimeout(searchNow, 250);
+});
+
 async function refresh() {
   const main = document.querySelector("main[data-busy]");
   if (!main) return;
   const isEditing = document.querySelector("dialog[open]") || document.getElementById("new-tag")?.value;
   if (!document.hidden && !isEditing) {
     try {
-      const response = await fetch(location.href);
-      if (response.ok && !response.redirected) {
-        const page = new DOMParser().parseFromString(await response.text(), "text/html");
-        const next = page.querySelector("main");
-        for (const id of ["list", "detail"]) {
-          const [old, fresh] = [document.getElementById(id), page.getElementById(id)];
-          if (old.innerHTML !== fresh.innerHTML) old.innerHTML = fresh.innerHTML;
-        }
-        main.toggleAttribute("data-busy", next.hasAttribute("data-busy"));
-      }
+      const address = location.href;
+      const show = await load(address);
+      if (show && address === location.href) show();
     } catch {
       // Offline or the server restarts: simply try again.
     }

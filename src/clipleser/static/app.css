@@ -220,6 +220,39 @@ button:disabled {
   padding: 0 18px;
 }
 
+.search {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--color-control);
+  border-radius: var(--radius-control);
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font: 400 14px/1 var(--font-sans);
+}
+
+.search input::placeholder {
+  color: var(--color-muted);
+  opacity: 1;
+}
+
+.search button {
+  height: 44px;
+}
+
+mark {
+  border-radius: 2px;
+  background: var(--color-run-bg);
+  color: var(--color-ink);
+}
+
 /* Header */
 
 .top {
@@ -532,6 +565,25 @@ span.tag {
   white-space: nowrap;
 }
 
+.snippet {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 6px 12px;
+  color: var(--color-ink-soft);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.snippet:hover {
+  color: var(--color-ink);
+}
+
+.snippet > :last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .badge {
   flex: none;
   padding: 3px 9px;
@@ -661,6 +713,10 @@ span.tag {
 
 .transcript li + li {
   border-top: 1px solid var(--color-line-soft);
+}
+
+.transcript li:target {
+  background: var(--color-accent-soft);
 }
 
 .transcript li > :last-child {
@@ -858,6 +914,11 @@ dialog .actions {
     min-height: 44px;
   }
 
+  .snippet {
+    min-height: 44px;
+    padding-block: 11px;
+  }
+
   a.time {
     margin: -13px;
     padding: 13px;
@@ -865,6 +926,7 @@ dialog .actions {
 
   /* Below 16 px Safari zooms into the page. */
   .reader input,
+  .search input,
   .new-tag input {
     height: 44px;
     font-size: 16px;
