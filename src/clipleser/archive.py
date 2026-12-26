@@ -10,7 +10,7 @@ import shutil
 from dataclasses import dataclass
 from pathlib import Path
 
-from clipleser import media, projects, tags
+from clipleser import media, tags
 from clipleser.errors import VideoError
 from clipleser.photos import stored_photos
 from clipleser.search import Index
@@ -18,7 +18,6 @@ from clipleser.search import Index
 logger = logging.getLogger(__name__)
 
 TAGS_FILE = "tags.json"
-MARKS_FILE = "projects.json"
 
 _ID = re.compile(r"\d{5,25}", re.ASCII)
 _FRAME = re.compile(r"\d{3}\.webp", re.ASCII)
@@ -40,8 +39,6 @@ class Video:
     topics: list[str]
     hashtags: list[str]
     own_tags: list[str]
-    # Project ID to its state, see projects.py. A project that is missing here is still open.
-    marks: dict[str, str]
     size: int
 
     @property
@@ -98,7 +95,6 @@ class Archive:
                 topics=[tag for tag in topics if tag.casefold() not in removed],
                 hashtags=[tag for tag in hashtags if tag.casefold() not in removed],
                 own_tags=changes["added"],
-                marks=self._marks(tiktok_id),
                 size=sum(path.stat().st_size for path in folder.rglob("*") if path.is_file()),
             )
         except FileNotFoundError:
@@ -164,20 +160,6 @@ class Archive:
 
     def _save_tags(self, tiktok_id: str, changes: dict[str, list[str]]) -> None:
         media.write_json(self._folder / tiktok_id / TAGS_FILE, changes)
-        self.add(tiktok_id)
-
-    def _marks(self, tiktok_id: str) -> dict[str, str]:
-        path = self._folder / tiktok_id / MARKS_FILE
-        return _read(path) if path.exists() else {}
-
-    def mark(self, tiktok_id: str, project_id: str, state: str) -> None:
-        """Note what was done with the video in one project."""
-        if state not in projects.LABELS:
-            raise VideoError("Diesen Stand gibt es nicht.")
-        marks = {key: old for key, old in self._marks(tiktok_id).items() if key != project_id}
-        if state != projects.OPEN:
-            marks[project_id] = state
-        media.write_json(self._folder / tiktok_id / MARKS_FILE, marks)
         self.add(tiktok_id)
 
     def segments(self, tiktok_id: str) -> list[dict]:

@@ -15,7 +15,6 @@ from clipleser.config import Settings
 from clipleser.errors import VideoError
 from clipleser.history import History
 from clipleser.media import MODES, Mode
-from clipleser.projects import Projects
 from clipleser.tags import make_title
 
 logger = logging.getLogger(__name__)
@@ -41,7 +40,6 @@ class Library:
         self._settings = settings
         self._transcriber = transcriber or media.Transcriber(settings)
         self.history = History(settings.history_file)
-        self.projects = Projects(settings.projects_file)
         self.archive = Archive(settings.videos_dir)
         # One thread: videos are processed one after the other, and nothing else touches the files.
         self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="video")

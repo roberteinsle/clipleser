@@ -33,7 +33,6 @@ Unter `https://clipleser.example.com/status` liegen alle gelesenen Videos, bis d
 - Vorschaubild, Beschreibung, Bilder und gesprochener Text mit Zeitangabe
 - Suche über Titel, Beschreibung, gesprochenen Text, Tags und Konto, mit Fundstelle und Zeitangabe. Endungen, Umlaute und Tippfehler stören nicht, `"…"` sucht den genauen Wortlaut
 - automatische Tags aus Themen und Hashtags und eigene Tags zum Filtern und Sortieren
-- eigene Projekte, je Video mit Stand offen, Todo, umgesetzt oder nicht nötig
 - Originalvideo oder Originalfotos herunterladen, Text oder Transkript kopieren, Daten als JSON
 - TikTok-Link direkt einfügen, ohne Umweg über Claude
 - Adresse eines Videos kopieren und Claude geben: Es bekommt alles Gespeicherte samt Tags, ohne neuen Download
@@ -106,8 +105,7 @@ Danach genügt eine Nachricht wie „Fass mir dieses Video zusammen“ mit dem L
 | 3 | Statusseite | fertig am 24.12.2026 |
 | 4 | Archiv und neue Oberfläche | fertig am 25.12.2026 |
 | 5 | Foto-Beiträge | fertig am 26.12.2026 |
-| 6 | Suche im Archiv | fertig am 26.12.2026 |
-| 7 | Projekte: offen, Todo, umgesetzt oder nicht nötig | fertig am 26.12.2026, damit ist Schluss |
+| 6 | Suche im Archiv | fertig am 26.12.2026, damit ist Schluss |
 
 Clipleser bleibt bewusst klein. Ziel, Entscheidungen und Grenzen stehen im [Konzept](docs/KONZEPT.md).
 
