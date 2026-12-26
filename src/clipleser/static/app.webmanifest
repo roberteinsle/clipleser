@@ -1,0 +1,14 @@
+{
+  "name": "Clipleser",
+  "short_name": "Clipleser",
+  "lang": "de",
+  "id": "/status",
+  "start_url": "/status",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

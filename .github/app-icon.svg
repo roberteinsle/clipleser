@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <clipPath id="play"><path d="M32 27.500c0-6 6.400-9.700 11.600-6.700l55.800 32.500c5.200 3 5.200 10.400 0 13.400l-55.800 32.500c-5.200 3-11.600-.7-11.600-6.700z"/></clipPath>
+  <rect width="120" height="120" fill="#050505"/>
+  <g clip-path="url(#play)" fill="#fff" transform="translate(-5)">
+    <path d="M30 14h80v19H30zM30 38h80v12H30zM30 70h80v12H30zM30 87h80v19H30z"/>
+    <path fill="#548cff" d="M30 55h80v10H30z"/>
+  </g>
+</svg>
