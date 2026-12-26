@@ -55,6 +55,21 @@ def test_mark_a_video_per_project(open_web, settings):  # noqa: F811
     assert states(web)["Blog"] == "Offen"
 
 
+def test_todo_comes_first_in_the_list(open_web, settings):  # noqa: F811
+    store(settings, TIKTOK_ID)
+    web = open_web()
+    change(web, name="Blog")
+    change(web, name="Werkstatt")
+    known = ids(settings)
+
+    mark(web, known["Werkstatt"], "todo")
+    assert states(web) == {"Blog": "Offen", "Werkstatt": "Todo"}
+    assert "1 offen · Todo: Werkstatt" in page(web)
+    assert "1 offen · 1 Todo" in page(web, DETAIL)
+    mark(web, known["Blog"], "umgesetzt")
+    assert '<span class="meta">Todo: Werkstatt</span>' in page(web)
+
+
 def test_renaming_keeps_the_marks_and_deleting_drops_them(open_web, settings):  # noqa: F811
     store(settings, TIKTOK_ID)
     web = open_web()

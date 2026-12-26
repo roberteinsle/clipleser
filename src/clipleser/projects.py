@@ -12,9 +12,10 @@ from clipleser.media import write_json
 logger = logging.getLogger(__name__)
 
 OPEN = "offen"
+TODO = "todo"
 DONE = "umgesetzt"
 NOT_NEEDED = "unnoetig"
-LABELS = {OPEN: "Offen", DONE: "Umgesetzt", NOT_NEEDED: "Nicht nötig"}
+LABELS = {OPEN: "Offen", TODO: "Todo", DONE: "Umgesetzt", NOT_NEEDED: "Nicht nötig"}
 MAX_PROJECTS = 20
 MAX_NAME_CHARS = 40
 
@@ -85,15 +86,20 @@ def counts(projects: list[Project], marks: dict[str, str]) -> str:
     """How often each state occurs, for the folded list of one video."""
     found = [marks.get(project.id, OPEN) for project in projects]
     return " · ".join(
-        f"{found.count(state)} {label.lower()}" for state, label in LABELS.items() if state in found
+        f"{found.count(state)} {label if state == TODO else label.lower()}"
+        for state, label in LABELS.items()
+        if state in found
     )
 
 
 def summary(projects: list[Project], marks: dict[str, str]) -> str:
-    """One line for the list: what is still open, otherwise where the video was used."""
+    """One line for the list: what is left to do or to decide, otherwise where it was used."""
     names = {
         state: [p.name for p in projects if marks.get(p.id, OPEN) == state] for state in LABELS
     }
+    if names[TODO]:
+        undecided = f"{len(names[OPEN])} offen · " if names[OPEN] else ""
+        return f"{undecided}Todo: {', '.join(names[TODO])}"
     if names[OPEN]:
         return f"{len(names[OPEN])} offen: {', '.join(names[OPEN])}"
     if names[DONE]:
