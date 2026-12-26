@@ -3,8 +3,41 @@
 {% block content %}
 <main class="page">
   <h1>Einstellungen</h1>
-  <p class="description">Diese Werte sind auf dem Server festgelegt und hier nur zu sehen.</p>
+  <h2>Projekte</h2>
+  <p class="description">Bei jedem Video hältst du fest, ob du es in diesen Projekten umgesetzt hast oder ob es dort nicht nötig ist.</p>
+  <form class="reader" method="post" action="/status/einstellungen/projekte">
+    <label class="hidden" for="new-project">Neues Projekt</label>
+    <input id="new-project" name="name" type="text" autocomplete="off" maxlength="{{ max_name }}" required placeholder="Neues Projekt" value="{{ name }}"{% if error %} aria-describedby="project-error"{% endif %}>
+    <button class="primary">Hinzufügen</button>
+  </form>
+  {% if error %}<p class="error" id="project-error" role="alert">{{ error }}</p>{% endif %}
+  {% if projects %}
+  <ul class="rows">
+    {% for project in projects %}
+    <li>
+      <form class="rename" method="post" action="/status/einstellungen/projekte">
+        <input type="hidden" name="projekt" value="{{ project.id }}">
+        <input name="name" type="text" autocomplete="off" maxlength="{{ max_name }}" required aria-label="Name des Projekts {{ project.name }}" value="{{ project.name }}">
+        <button aria-label="Projekt {{ project.name }} umbenennen">Umbenennen</button>
+      </form>
+      <button type="button" data-open="delete-{{ project.id }}" aria-label="Projekt {{ project.name }} löschen">Löschen</button>
+      <dialog id="delete-{{ project.id }}" aria-labelledby="delete-title-{{ project.id }}">
+        <h2 class="dialog-title" id="delete-title-{{ project.id }}">Projekt löschen?</h2>
+        <p>„{{ project.name }}“ verschwindet bei allen Videos, samt dem, was du dort abgehakt hast. Die Videos bleiben.</p>
+        <form method="post" action="/status/einstellungen/projekte" class="actions">
+          <input type="hidden" name="projekt" value="{{ project.id }}">
+          <button type="button" data-close>Abbrechen</button>
+          <button class="danger" name="loeschen" value="1">Projekt löschen</button>
+        </form>
+      </dialog>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="empty">Noch keine Projekte.</p>
+  {% endif %}
   <h2>Archiv</h2>
+  <p class="description">Diese und die folgenden Werte sind auf dem Server festgelegt und hier nur zu sehen.</p>
   <dl class="rows">
     <div><dt>Gespeicherte Videos</dt><dd>{{ count }}</dd></div>
     <div><dt>Belegter Speicher</dt><dd>{{ used | size }}</dd></div>

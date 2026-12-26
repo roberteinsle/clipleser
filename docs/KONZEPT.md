@@ -1,6 +1,6 @@
 # Konzept: Clipleser
 
-Stand: 26.12.2026, um Foto-Beiträge, Archiv-Links und Suche erweitert
+Stand: 26.12.2026, um Foto-Beiträge, Archiv-Links, Suche und Projekte erweitert
 
 Private Adressen, Servernamen und Personennamen sind nach `docs/STANDARDS.md` („Keine persönlichen Daten“) durch Platzhalter ersetzt: `clipleser.example.com` steht für die echte Adresse, „Nur Betreiber“ für die Access-Policy.
 
@@ -12,7 +12,7 @@ Claude kann kein Video ansehen. Die App lädt ein TikTok-Video und gibt Claude d
 
 **Dazu gekommen am 25.12.2026:** Jedes gelesene Video bleibt dauerhaft in einem Archiv, mit Vorschaubild, Tags, Text zum Kopieren und Originalvideo zum Herunterladen.
 
-**Dazu gekommen am 26.12.2026:** Auch Foto-Beiträge lassen sich lesen. Claude nimmt außerdem Links zum eigenen Archiv an. Das Archiv bekommt eine Suche.
+**Dazu gekommen am 26.12.2026:** Auch Foto-Beiträge lassen sich lesen. Claude nimmt außerdem Links zum eigenen Archiv an. Das Archiv bekommt eine Suche. Je Video lässt sich festhalten, in welchen Projekten es umgesetzt ist.
 
 **Gehört nicht dazu:** Benutzerverwaltung, eigene KI-Zusammenfassungen (das macht Claude), Handy-App.
 
@@ -81,7 +81,7 @@ Die Weboberfläche liegt unter `/status` und damit hinter derselben Access-Anwen
 - **Ein Video:** Beschreibung, Bilder, gesprochener Text mit Zeitangabe. Originalvideo herunterladen, alles oder nur das Transkript kopieren, Daten als JSON, löschen.
 - **Ein Foto-Beitrag:** wie ein Video, aber mit Fotos statt Bildern und ohne gesprochenen Text. Die Originalfotos gibt es als ZIP-Datei.
 - **Zugänge:** verbundene Programme sehen und trennen.
-- **Einstellungen:** Speicherplatz und Grenzen, nur zum Ansehen.
+- **Einstellungen:** Projekte anlegen, umbenennen und löschen. Speicherplatz und Grenzen nur zum Ansehen.
 
 **Suche:** über Titel, Tags, Konto, Beschreibung und gesprochenen Text, in dieser Gewichtung.
 
@@ -97,6 +97,8 @@ Die Weboberfläche liegt unter `/status` und damit hinter derselben Access-Anwen
 **Tags:** höchstens zwei Themen aus einer festen Liste, dazu bis zu fünf Hashtags ohne Füllwörter wie `#fyp`. Ein Thema zählt ab einem passenden Wort in der Beschreibung oder zwei im gesprochenen Text. Diese Tags werden nicht gespeichert, sondern beim Start berechnet: Eine bessere Wortliste gilt sofort für das ganze Archiv.
 
 **Eigene Tags:** Je Video lassen sich eigene Tags ergänzen und unpassende entfernen. Beides steht in `tags.json` im Ordner des Videos und bleibt bei Updates erhalten.
+
+**Projekte:** Jedes Video hat je Projekt einen Stand: offen, umgesetzt oder nicht nötig. Ohne Angabe gilt offen, auch bei neuen Projekten und Videos. Die Liste nennt je Video die offenen Projekte. Die Projekte stehen in `/data/projects.json`, der Stand in `projects.json` im Ordner des Videos. Er hängt an der Nummer des Projekts, nicht am Namen, und übersteht deshalb das Umbenennen. Claude bekommt ihn nicht.
 
 ## 7. Sicherheit
 
@@ -130,8 +132,9 @@ Die Weboberfläche liegt unter `/status` und damit hinter derselben Access-Anwen
 | 4 | Archiv und neue Oberfläche, am 25.12.2026 nachträglich beschlossen | Videos bleiben, sind nach Themen filterbar und herunterladbar |
 | 5 | Foto-Beiträge, am 26.12.2026 nachträglich beschlossen | alle Fotos eines Beitrags kommen lesbar bei Claude an |
 | 6 | Suche im Archiv, am 26.12.2026 nachträglich beschlossen | Wörter aus Beschreibung und gesprochenem Text führen zum Video |
+| 7 | Projekte, am 26.12.2026 nachträglich beschlossen | bei jedem Video ist zu sehen, in welchen Projekten es umgesetzt, offen oder nicht nötig ist |
 
-Nach Etappe 6 ist Schluss. Weitere Wünsche kommen als Issue mit Label `idee` ins Repo.
+Nach Etappe 7 ist Schluss. Weitere Wünsche kommen als Issue mit Label `idee` ins Repo.
 
 **Etappe 0, Befehl auf der VM.** Er lädt das Video wirklich herunter; `--simulate` prüft nur die Metadaten. Die Datei verschwindet mit dem Container.
 

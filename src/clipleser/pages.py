@@ -22,7 +22,7 @@ from starlette.responses import (
     Response,
 )
 
-from clipleser import history, render
+from clipleser import history, projects, render
 from clipleser.archive import Video, is_id
 from clipleser.config import Settings
 from clipleser.errors import VideoError
@@ -213,6 +213,11 @@ def register_pages(
             values = {k: v for k, v in wanted.items() if v != defaults[k]}
             return f"{path}?{urlencode(values)}" if values else path
 
+        def project_line(entry: Entry) -> str:
+            video = library.archive.get(entry.id)
+            return projects.summary(known_projects, video.marks) if video else ""
+
+        known_projects = library.projects.all()
         everything = entries(library)
         result = library.archive.index.search(search) if search else Result()
         found = [e for e in everything if e.id in result.scores] if search else everything
@@ -256,6 +261,9 @@ def register_pages(
             complete=result.complete,
             mark=result.mark,
             entry_tags=entry_tags,
+            projects=known_projects,
+            project_states=projects.LABELS,
+            project_line=project_line,
             snippets={e.id: library.archive.index.snippets(e.id, result) for e in shown}
             if search
             else {},
@@ -331,18 +339,42 @@ def register_pages(
         provider.disconnect(str(form.get("zugang", "")))
         return RedirectResponse(f"{STATUS_PATH}/zugaenge", 303)
 
-    @route("/einstellungen")
-    async def overview_of_settings(_request: Request) -> Response:
+    def settings_page(status: int = 200, name: str = "", error: str | None = None) -> Response:
         stored = library.archive.all()
         return show(
             "settings.html",
+            status,
             section="einstellungen",
+            projects=library.projects.all(),
+            max_name=projects.MAX_NAME_CHARS,
+            name=name,
+            error=error,
             count=len(stored),
             used=sum(video.size for video in stored),
             free=shutil.disk_usage(settings.data_dir).free,
             settings=settings,
             app_version=VERSION_FILE.read_text().strip() if VERSION_FILE.exists() else "lokal",
         )
+
+    @route("/einstellungen")
+    async def overview_of_settings(_request: Request) -> Response:
+        return settings_page()
+
+    @route("/einstellungen/projekte", "POST")
+    async def change_projects(request: Request) -> Response:
+        """Without a project it adds one, with one it renames or deletes it."""
+        form = await request.form(max_files=0, max_fields=5)
+        project_id, name = str(form.get("projekt", "")), str(form.get("name", ""))
+        try:
+            if not project_id:
+                library.projects.add(name)
+            elif "loeschen" in form:
+                library.projects.delete(project_id)
+            else:
+                library.projects.rename(project_id, name)
+        except VideoError as error:
+            return settings_page(400, "" if project_id else name[:200], str(error))
+        return RedirectResponse(f"{STATUS_PATH}/einstellungen", 303)
 
     @route("/{id}")
     async def one_video(request: Request) -> Response:
@@ -362,6 +394,11 @@ def register_pages(
             )
         return RedirectResponse(STATUS_PATH, 303)
 
+    def back_to_video(request: Request) -> Response:
+        """Keeps the filter of the list next to it."""
+        query = f"?{request.url.query}" if request.url.query else ""
+        return RedirectResponse(f"{STATUS_PATH}/{request.path_params['id']}{query}", 303)
+
     @route("/{id}/tags", "POST")
     async def change_tags(request: Request) -> Response:
         tiktok_id = request.path_params["id"]
@@ -377,9 +414,22 @@ def register_pages(
             return show(
                 "message.html", 400, section="videos", title="Nicht gespeichert", text=str(error)
             )
-        # Keeps the filter of the list next to it.
-        query = f"?{request.url.query}" if request.url.query else ""
-        return RedirectResponse(f"{STATUS_PATH}/{tiktok_id}{query}", 303)
+        return back_to_video(request)
+
+    @route("/{id}/projekt", "POST")
+    async def mark_project(request: Request) -> Response:
+        tiktok_id = request.path_params["id"]
+        if library.archive.get(tiktok_id) is None:
+            return not_found()
+        form = await request.form(max_files=0, max_fields=5)
+        try:
+            project = library.projects.get(str(form.get("projekt", "")))
+            library.archive.mark(tiktok_id, project.id, str(form.get("stand", "")))
+        except VideoError as error:
+            return show(
+                "message.html", 400, section="videos", title="Nicht gespeichert", text=str(error)
+            )
+        return back_to_video(request)
 
     def send(path: Path | None, **options: object) -> Response:
         if path is None:
@@ -435,6 +485,10 @@ def register_pages(
             "themen": video.topics,
             "eigene_tags": video.own_tags,
             "hashtags": video.hashtags,
+            "projekte": {
+                project.name: projects.LABELS[video.marks.get(project.id, projects.OPEN)]
+                for project in library.projects.all()
+            },
             "beschreibung": video.description,
             "gesprochener_text": [
                 {"sekunde": s["second"], "text": s["text"]}

@@ -804,6 +804,83 @@ dialog .actions {
   text-align: right;
 }
 
+.rename {
+  display: flex;
+  flex: 1;
+  gap: 8px;
+  min-width: 0;
+}
+
+.rename input {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--color-control);
+  border-radius: var(--radius-control);
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font: 400 14px/1 var(--font-sans);
+}
+
+/* What was done with a video in each project */
+
+.projects {
+  max-width: 640px;
+  margin-top: 8px;
+}
+
+.projects > * {
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.project-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.choice {
+  display: flex;
+}
+
+.choice button {
+  padding: 0 12px;
+  border-color: var(--color-line);
+  border-radius: 0;
+  color: var(--color-muted);
+  font-weight: 400;
+}
+
+.choice button + button {
+  margin-left: -1px;
+}
+
+.choice button:first-of-type {
+  border-radius: var(--radius-control) 0 0 var(--radius-control);
+}
+
+.choice button:last-of-type {
+  border-radius: 0 var(--radius-control) var(--radius-control) 0;
+}
+
+.choice button:hover,
+.choice button:focus-visible {
+  z-index: 1;
+  color: var(--color-ink);
+}
+
+.choice button[aria-pressed="true"] {
+  background: var(--color-line-soft);
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+.choice button.umgesetzt[aria-pressed="true"] {
+  background: var(--color-ok-bg);
+  color: var(--color-ok);
+}
+
 .rows .meta {
   white-space: normal;
 }
@@ -927,7 +1004,8 @@ dialog .actions {
   /* Below 16 px Safari zooms into the page. */
   .reader input,
   .search input,
-  .new-tag input {
+  .new-tag input,
+  .rename input {
     height: 44px;
     font-size: 16px;
   }
@@ -941,6 +1019,24 @@ dialog .actions {
   .tag button {
     min-width: 40px;
     min-height: 42px;
+  }
+
+  .page .rows > :has(.rename) {
+    flex-wrap: wrap;
+  }
+
+  .rename {
+    flex-basis: 100%;
+  }
+
+  .choice {
+    width: 100%;
+  }
+
+  .choice button {
+    flex: 1;
+    padding: 0 4px;
+    letter-spacing: 0;
   }
 
   .page .reader {

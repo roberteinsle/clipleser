@@ -26,6 +26,20 @@ Clipleser vergibt höchstens zwei Themen wie „Garten“ oder „Programmieren�
 
 Die Liste lässt sich nach Datum oder nach Thema sortieren.
 
+## Projekte
+
+Leg deine Projekte unter **Einstellungen** an. Danach hat jedes Video im Archiv je Projekt einen Stand:
+
+| Stand | Bedeutung |
+|---|---|
+| **Offen** | noch nicht entschieden oder noch nicht umgesetzt, gilt am Anfang für jedes Video |
+| **Umgesetzt** | du hast das Video in diesem Projekt umgesetzt |
+| **Nicht nötig** | das Video bringt diesem Projekt nichts |
+
+Ein Klick beim Video speichert sofort. In der Liste steht unter jedem Video, für welche Projekte es noch offen ist. Ist nichts mehr offen, steht dort, wo du es umgesetzt hast.
+
+Möglich sind 20 Projekte mit Namen bis 40 Zeichen. Beim Umbenennen bleibt der Stand erhalten, beim Löschen eines Projekts geht er bei allen Videos verloren.
+
 ## Ein Video
 
 ![Ein Video auf dem Handy](bilder/video-handy.png)
@@ -42,8 +56,8 @@ Ein Klick auf eine Zeitangabe zeigt das passende Bild.
 
 ## Ein gespeichertes Video an Claude geben
 
-Kopiere die Adresse des Videos aus dem Browser und schick sie Claude. Es bekommt alles Gespeicherte samt deinen Tags, ohne neuen Download. Das klappt auch, wenn das Video bei TikTok inzwischen gelöscht ist.
+Kopiere die Adresse des Videos aus dem Browser und schick sie Claude. Es bekommt alles Gespeicherte samt deinen Tags, ohne neuen Download. Nur den Stand deiner Projekte sieht es nicht. Das klappt auch, wenn das Video bei TikTok inzwischen gelöscht ist.
 
 ## Einstellungen
 
-Dort stehen Anzahl der Videos, belegter und freier Speicher und die Grenzen. Die Seite ist nur zum Ansehen, festgelegt wird alles auf dem Server.
+Dort verwaltest du deine [Projekte](#projekte). Anzahl der Videos, Speicher und Grenzen sind nur zum Ansehen, festgelegt werden sie auf dem Server.
