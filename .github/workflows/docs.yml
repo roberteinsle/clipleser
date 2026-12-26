@@ -1,0 +1,73 @@
+# Handbuch → GitHub-Wiki, website/ → GitHub Pages. In Pull Requests nur Prüfung.
+name: Handbuch & Projektseite
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - 'handbuch/**'
+      - 'website/**'
+      - 'scripts/build-*'
+      - 'src/clipleser/static/**'
+      - '.github/social-preview.png'
+      - '.github/workflows/docs.yml'
+  pull_request:
+    branches: [main]
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-${{ github.ref }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: python3 scripts/build-wiki.py "$RUNNER_TEMP/wiki"
+      - run: scripts/build-site.sh "$RUNNER_TEMP/site"
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: ${{ runner.temp }}/site
+
+  wiki:
+    needs: check
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ github.repository }}.wiki
+          path: wiki
+      - name: Wiki ersetzen
+        run: |
+          git -C wiki rm -rq --ignore-unmatch .
+          python3 scripts/build-wiki.py wiki
+          cd wiki
+          git add -A
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -qm "Update from ${GITHUB_SHA::7}"
+          git push
+
+  pages:
+    needs: check
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

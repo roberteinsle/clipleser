@@ -1,6 +1,6 @@
 # Wird von Hand in Coolify (Docker Compose Empty) eingefügt. Coolify liest diese Datei nicht aus dem Repo.
 # Nach Änderungen: committen, Inhalt in Coolify einfügen, speichern, Deploy.
-# Einrichtung: docs/BETRIEB.md
+# Einrichtung: handbuch/Installation.md
 services:
   app:
     # APP_IMAGE in Coolify setzen: ghcr.io/<github-account>/clipleser

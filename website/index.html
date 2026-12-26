@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#ffffff">
+<title>Clipleser: TikTok-Videos, lesbar für Claude</title>
+<meta name="description" content="Freier MCP-Server für den eigenen Server: Du schickst Claude einen TikTok-Link, Clipleser liefert Beschreibung, gesprochenen Text und Bilder mit Zeitangabe.">
+<link rel="canonical" href="https://clipleser.einsle.com/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="de_DE">
+<meta property="og:url" content="https://clipleser.einsle.com/">
+<meta property="og:title" content="Clipleser: TikTok-Videos, lesbar für Claude">
+<meta property="og:description" content="Link in den Chat, Claude kennt Bild und Ton. Freie Software für den eigenen Server.">
+<meta property="og:image" content="https://clipleser.einsle.com/bilder/vorschau.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#inhalt">Zum Inhalt springen</a>
+<header class="top">
+  <a class="logo" href="./" aria-current="page"><img src="logo.svg" alt="" width="24" height="24">Clipleser</a>
+  <nav aria-label="Hauptnavigation">
+    <a class="wide" href="#ablauf">Ablauf</a>
+    <a class="wide" href="#archiv">Archiv</a>
+    <a class="wide" href="#fragen">Fragen</a>
+    <a href="https://github.com/roberteinsle/clipleser/wiki">Handbuch</a>
+    <a href="https://github.com/roberteinsle/clipleser">GitHub</a>
+  </nav>
+</header>
+
+<main id="inhalt">
+<section class="hero">
+  <div>
+    <h1>TikTok-Videos, <em>lesbar</em> für Claude.</h1>
+    <p class="lead">Claude kann kein Video ansehen. Mit Clipleser schickst du einfach den Link, und Claude bekommt Beschreibung, gesprochenen Text und Bilder, jeweils mit Zeitangabe.</p>
+    <p class="actions">
+      <a class="button" href="https://github.com/roberteinsle/clipleser/wiki/Installation">Clipleser installieren</a>
+    </p>
+    <p class="meta">Freie Software · Läuft auf deinem Server · Ohne API-Schlüssel</p>
+  </div>
+
+  <figure class="demo">
+    <figcaption>Beispiel mit einem erfundenen Video</figcaption>
+    <div class="card ask">
+      <h2>Du schreibst</h2>
+      <p>Welche Maße brauche ich für das Vogelhaus?</p>
+      <p class="link">https://vm.tiktok.com/…</p>
+    </div>
+    <div class="card">
+      <h2>Clipleser liefert</h2>
+      <ul class="frames">
+        <li><img src="bilder/beispiel-1.webp" alt="Ein Brett mit Schnittlinie, Einblendung: 20 cm" width="270" height="480"><span class="time">00:08</span></li>
+        <li><img src="bilder/beispiel-2.webp" alt="Vorderseite mit Einflugloch, Einblendung: 32 mm" width="270" height="480"><span class="time">00:28</span></li>
+        <li><img src="bilder/beispiel-3.webp" alt="Das Dach wird aufgesetzt" width="270" height="480"><span class="time">00:36</span></li>
+        <li><img src="bilder/beispiel-4.webp" alt="Das fertige Vogelhaus hängt am Baum" width="270" height="480"><span class="time">00:44</span></li>
+      </ul>
+      <ol class="lines">
+        <li><span class="time">00:06</span><span>Zuerst sägst du das Holz auf zwanzig Zentimeter zu.</span></li>
+        <li><span class="time">00:20</span><span>Das Einflugloch hat zweiunddreißig Millimeter.</span></li>
+      </ol>
+    </div>
+    <div class="card">
+      <h2>Claude antwortet</h2>
+      <p>Die Bretter sind 20 cm lang (0:06), das Einflugloch misst 32 mm (0:20). Beides steht auch als Einblendung im Bild.</p>
+    </div>
+  </figure>
+</section>
+
+<section id="ablauf">
+  <h2 class="title">Vom Link zur Antwort in drei Schritten</h2>
+  <ol class="steps">
+    <li>
+      <h3>Link schicken</h3>
+      <p>In claude.ai oder Claude Code, mit deiner Frage dazu. Kurzlinks aus der TikTok-App und Foto-Beiträge gehen auch.</p>
+    </li>
+    <li>
+      <h3>Clipleser liest</h3>
+      <p>Es lädt das Video auf deinen Server, schreibt den Ton mit und entnimmt bis zu 40 Bilder. Fast gleiche fallen weg.</p>
+    </li>
+    <li>
+      <h3>Claude antwortet</h3>
+      <p>Auf Grundlage von Bild und Ton. Braucht es ein Detail, etwa Code oder kleine Schrift, holt es das Bild in groß nach.</p>
+    </li>
+  </ol>
+</section>
+
+<section id="archiv">
+  <h2 class="title">Was du einmal gelesen hast, findest du wieder</h2>
+  <p class="lead">Jedes Video bleibt in deinem Archiv, auch wenn es bei TikTok verschwindet. Gelöscht wird es nur von dir.</p>
+  <picture>
+    <source media="(max-width: 899px)" srcset="bilder/video-handy.webp" width="780" height="1688">
+    <img class="screen" src="bilder/archiv.webp" alt="Das Archiv: Liste der Videos mit Themen, daneben ein Video mit Bildern und gesprochenem Text" width="2560" height="1600" loading="lazy">
+  </picture>
+  <ul class="facts">
+    <li><h3>Im gesprochenen Text suchen</h3><p>Ein Klick auf den Treffer springt an die Stelle. Tippfehler und Endungen stören nicht.</p></li>
+    <li><h3>Nach Themen filtern</h3><p>Clipleser ordnet Videos selbst Themen zu. Eigene Tags ergänzt du dazu.</p></li>
+    <li><h3>Original herunterladen</h3><p>Video oder Fotos in voller Qualität, der Text zum Kopieren oder als JSON.</p></li>
+  </ul>
+</section>
+
+<section id="voraussetzungen">
+  <h2 class="title">Das brauchst du dafür</h2>
+  <p class="lead">Clipleser ist kein Dienst zum Anmelden. Du betreibst es selbst, für dich allein.</p>
+  <dl class="rows">
+    <div><dt>Server</dt><dd>mit Coolify und 3 GB freiem RAM, ohne Grafikkarte</dd></div>
+    <div><dt>Domain</dt><dd>bei Cloudflare, mit Zero Trust als Anmeldung</dd></div>
+    <div><dt>Claude</dt><dd>claude.ai mit eigenem Connector oder Claude Code</dd></div>
+    <div><dt>Videos</dt><dd>nur TikTok, höchstens 15 Minuten und 300 MB</dd></div>
+  </dl>
+</section>
+
+<section id="fragen">
+  <h2 class="title">Häufige Fragen</h2>
+  <div class="faq">
+    <details><summary>Was kostet es?</summary><p>Clipleser selbst nichts. Du brauchst einen eigenen Server, eine Domain und Zugang zu Claude.</p></details>
+    <details><summary>Wer sieht meine Videos?</summary><p>Das Archiv liegt auf deinem Server hinter deiner Anmeldung bei Cloudflare. Beschreibung, Text und Bilder gehen nur an Claude, wenn du dort danach fragst. Die Spracherkennung läuft bei dir.</p></details>
+    <details><summary>Geht es auch mit YouTube oder Instagram?</summary><p>Nein, nur mit TikTok. Das Projekt bleibt bewusst klein.</p></details>
+    <details><summary>Wie genau ist der gesprochene Text?</summary><p>Für Zusammenfassungen reicht er gut. Namen und Fachbegriffe versteht die Spracherkennung manchmal falsch, ein größeres Modell ist einstellbar.</p></details>
+    <details><summary>Wie lange dauert es?</summary><p>Kurze Videos meist deutlich unter einer Minute. Dauert es länger, holt Claude das Ergebnis danach ab.</p></details>
+    <details><summary>Darf ich jedes Video auswerten?</summary><p>Das liegt in deiner Verantwortung. Clipleser ist unabhängig und steht in keiner Verbindung zu TikTok oder Anthropic.</p></details>
+  </div>
+  <p><a href="https://github.com/roberteinsle/clipleser/wiki/Fragen-und-Antworten">Alle Fragen im Handbuch</a></p>
+</section>
+
+<section class="final">
+  <h2 class="title">Auf deinem Server einrichten</h2>
+  <p class="lead">Das Handbuch führt dich durch Cloudflare, Coolify und die Verbindung mit Claude.</p>
+  <p class="actions"><a class="button" href="https://github.com/roberteinsle/clipleser/wiki/Installation">Clipleser installieren</a></p>
+</section>
+</main>
+
+<footer>
+  <p>Clipleser ist freie Software unter der <a href="https://github.com/roberteinsle/clipleser/blob/main/LICENSE">AGPL-3.0</a>.</p>
+  <nav aria-label="Rechtliches">
+    <a href="https://www.einsle.com/impressum">Impressum</a>
+    <a href="datenschutz.html">Datenschutz</a>
+  </nav>
+</footer>
+</body>
+</html>

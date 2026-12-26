@@ -19,6 +19,8 @@ uv sync                                                 # Abhängigkeiten
 uv run --env-file .env uvicorn --factory clipleser.app:create_app --port 8080   # App
 uv run pytest                                           # Tests
 uv run ruff format && uv run ruff check                 # Code-Stil
+python3 scripts/build-wiki.py /tmp/wiki                 # Wiki erzeugen, prüft alle Verweise
+scripts/build-site.sh /tmp/site                         # Projektseite zusammenstellen
 ```
 
 ## Aufbau
@@ -38,6 +40,16 @@ uv run ruff format && uv run ruff check                 # Code-Stil
 | `oauth.py`, `access.py`, `web.py` | Anmeldung, Cloudflare-Signatur, Bestätigungsseite, Rate-Limits |
 | `pages.py`, `render.py`, `templates/`, `static/` | Weboberfläche unter `/status` |
 
+## Dokumentation
+
+| Ort | Inhalt |
+|---|---|
+| `handbuch/` | alles für Benutzer und Betreiber, Quelle des Wikis. Neue Seiten auch in `_Sidebar.md` eintragen |
+| `website/` | Projektseite für GitHub Pages, reines HTML und CSS ohne Skripte |
+| `docs/` | Konzept, Design und Standards für die Entwicklung |
+
+Ändert sich eine Funktion, eine Grenze oder eine Fehlermeldung, im selben Commit das Handbuch anpassen. `.github/workflows/docs.yml` veröffentlicht Wiki und Projektseite nach jedem Merge auf `main`. Bildschirmfotos nur mit erfundenen Videos.
+
 ## Regeln, die man leicht bricht
 
 - `/mcp` nie ohne OAuth ausliefern, auch nicht vorübergehend. Tests prüfen das.
@@ -56,4 +68,4 @@ uv run ruff format && uv run ruff check                 # Code-Stil
 - Python 3.13 statt Laravel, weil yt-dlp und faster-whisper Python sind. Ruff und pytest ersetzen Pint, Larastan und Pest.
 - Keine Datenbank: Videos und Ergebnisse liegen als Dateien im Volume `/data`, das Verzeichnis dazu entsteht beim Start im Speicher.
 - Kein mypy oder Ähnliches, damit das kleine Projekt klein bleibt.
-- Dokumentation in `docs/` statt `handbuch/`, kein Wiki.
+- Die Projektseite verlinkt auf das Impressum des Maintainers und nennt ihre eigene Domain. Das ist die Ausnahme von „Keine persönlichen Daten“, gesetzlich nötig. Überall sonst bleibt es bei `example.com`.

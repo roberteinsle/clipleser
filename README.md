@@ -9,6 +9,8 @@
 [![MCP](https://img.shields.io/badge/MCP-Streamable%20HTTP-f59e0b)](https://modelcontextprotocol.io)
 [![Lizenz](https://img.shields.io/badge/Lizenz-AGPL--3.0-blue)](LICENSE)
 
+**[Projektseite](https://clipleser.einsle.com)** · **[Handbuch](https://github.com/roberteinsle/clipleser/wiki)**
+
 </div>
 
 ---
@@ -66,7 +68,7 @@ Clipleser läuft als fertiges Docker-Image (`ghcr.io/roberteinsle/clipleser`), o
 - ein Server mit [Coolify](https://coolify.io) und **3 GB freiem RAM**
 - eine Domain bei Cloudflare mit eingerichtetem **Cloudflare Zero Trust**, das die Anmeldung schützt
 
-So geht's, ausführlich in **[docs/BETRIEB.md](docs/BETRIEB.md)**:
+So geht's, ausführlich im Handbuch unter **[Installation](https://github.com/roberteinsle/clipleser/wiki/Installation)**:
 
 1. In Cloudflare Access eine Anwendung für `clipleser.example.com/authorize` und `clipleser.example.com/status` anlegen, zu der nur du Zugang hast.
 2. In Coolify die [Compose-Datei](deploy/docker-compose.coolify.yml) einfügen, Umgebungsvariablen und Domain eintragen, Deploy.

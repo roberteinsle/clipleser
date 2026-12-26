@@ -5,6 +5,8 @@ on:
   push:
     branches: [main]
     tags: ['v*']
+    # Handbuch und Projektseite stecken nicht im Image. Ein Deployment bräche nur laufende Auswertungen ab.
+    paths-ignore: ['handbuch/**', 'website/**']
   pull_request:
     branches: [main]
   schedule:
@@ -141,7 +143,7 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
 
-      # Aktiv, sobald die Repo-Variable AUTO_DEPLOY=true ist, siehe docs/BETRIEB.md.
+      # Aktiv, sobald die Repo-Variable AUTO_DEPLOY=true ist, siehe handbuch/Betrieb.md.
       - name: Coolify-Deploy auslösen
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.AUTO_DEPLOY == 'true'
         env:
