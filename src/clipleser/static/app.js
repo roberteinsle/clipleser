@@ -1,6 +1,6 @@
 "use strict";
 
-// Copy buttons, dialogs, project marks, search while typing, and lists that refresh while a video is being read.
+// Copy buttons, dialogs, search while typing, and lists that refresh while a video is being read.
 
 async function copy(button) {
   const source = document.getElementById(button.dataset.copy);
@@ -41,31 +41,11 @@ if (selected && matchMedia("(min-width: 900px)").matches) {
   selected.scrollIntoView({ block: "nearest" });
 }
 
-// The projects stay folded or unfolded from one video to the next.
-const UNFOLDED = "projects-unfolded";
-
-function foldProjects(page) {
-  const list = page.getElementById("project-list");
-  if (list) list.open = localStorage.getItem(UNFOLDED) === "1";
-}
-
-foldProjects(document);
-
-// This event does not bubble.
-document.addEventListener(
-  "toggle",
-  ({ target }) => {
-    if (target.id === "project-list") localStorage.setItem(UNFOLDED, target.open ? "1" : "0");
-  },
-  true,
-);
-
 // Fetches list and video from an address of the archive. The search field stays as it is.
 async function load(address) {
   const response = await fetch(address);
   if (!response.ok || response.redirected) return null;
   const page = new DOMParser().parseFromString(await response.text(), "text/html");
-  foldProjects(page);
   return () => {
     const main = document.querySelector("main");
     const next = page.querySelector("main");
@@ -77,27 +57,6 @@ async function load(address) {
     main.toggleAttribute("data-busy", next.hasAttribute("data-busy"));
   };
 }
-
-// Marking several projects in a row must not jump back to the top of the page each time.
-document.addEventListener("submit", async (event) => {
-  const form = event.target;
-  if (!("inPlace" in form.dataset)) return;
-  event.preventDefault();
-  const { submitter } = event;
-  const address = location.href;
-  try {
-    const body = new URLSearchParams(new FormData(form, submitter));
-    const response = await fetch(form.action, { method: "POST", body });
-    const show = response.ok && (await load(address));
-    if (!show) throw new Error("not saved");
-    if (address !== location.href) return;
-    show();
-    document.getElementById(submitter.id)?.focus({ preventScroll: true });
-  } catch {
-    // The page then shows what is really stored, or that the server cannot be reached.
-    location.reload();
-  }
-});
 
 const search = document.getElementById("search");
 let searches = 0;

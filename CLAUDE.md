@@ -10,7 +10,7 @@ Die gemeinsamen Standards oben gelten, soweit sie nicht Laravel, PHP oder Postgr
 
 - Sichtbarkeit: öffentlich, Lizenz AGPL-3.0
 - Der Etappenstand steht im `README.md`.
-- Nach Etappe 7 ist Schluss. Neue Wünsche werden ein Issue mit Label `idee`, kein Code.
+- Nach Etappe 6 ist Schluss. Neue Wünsche werden ein Issue mit Label `idee`, kein Code.
 
 ## Befehle
 
@@ -34,7 +34,6 @@ scripts/build-site.sh /tmp/site                         # Projektseite zusammens
 | `library.py` | Reihenfolge der Auswertungen, Löschen |
 | `archive.py` | Verzeichnis der fertigen Videos, aus den Ordnern in `/data/videos` gelesen |
 | `search.py` | Suche über das Archiv, Wortindex im Speicher |
-| `projects.py` | Projekte des Betreibers, der Stand je Video liegt im Ordner des Videos |
 | `history.py` | wartende, laufende und fehlgeschlagene Videos |
 | `tags.py` | Titel, Themen und Hashtags aus Wortlisten |
 | `tools.py` | die drei MCP-Werkzeuge und der Text für Claude |
