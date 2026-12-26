@@ -33,6 +33,7 @@ Unter `https://clipleser.example.com/status` liegen alle gelesenen Videos, bis d
 - Vorschaubild, Beschreibung, Bilder und gesprochener Text mit Zeitangabe
 - Suche über Titel, Beschreibung, gesprochenen Text, Tags und Konto, mit Fundstelle und Zeitangabe. Endungen, Umlaute und Tippfehler stören nicht, `"…"` sucht den genauen Wortlaut
 - automatische Tags aus Themen und Hashtags und eigene Tags zum Filtern und Sortieren
+- verarbeitete Videos abhaken, sie sind in der Liste grün hinterlegt
 - Originalvideo oder Originalfotos herunterladen, Text oder Transkript kopieren, Daten als JSON
 - TikTok-Link direkt einfügen, ohne Umweg über Claude
 - Adresse eines Videos kopieren und Claude geben: Es bekommt alles Gespeicherte samt Tags, ohne neuen Download

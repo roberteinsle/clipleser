@@ -26,12 +26,17 @@ Clipleser vergibt höchstens zwei Themen wie „Garten“ oder „Programmieren�
 
 Die Liste lässt sich nach Datum oder nach Thema sortieren.
 
+## Videos abhaken
+
+Hast du ein Video verarbeitet, drück beim Video oben auf **✓ Abhaken**. In der Liste ist es dann leicht grün hinterlegt und heißt „Erledigt“, alle anderen gelesenen Videos heißen „Offen“. Ein Klick auf **✓ Erledigt** nimmt den Haken wieder weg.
+
 ## Ein Video
 
 ![Ein Video auf dem Handy](bilder/video-handy.png)
 
 | Knopf | Was du bekommst |
 |---|---|
+| **✓ Abhaken** | markiert das Video als [erledigt](#videos-abhaken) |
 | **Video laden** | das Originalvideo, bei Foto-Beiträgen alle Originalfotos als ZIP-Datei |
 | **Text kopieren** | Beschreibung und gesprochenen Text |
 | **Nur Transkript kopieren** | nur den gesprochenen Text |

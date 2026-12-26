@@ -59,6 +59,7 @@ class Entry:
     topic: str = NO_TOPIC
     tags: list[str] = field(default_factory=list)
     archived: bool = False
+    done: bool = False
 
     @property
     def is_busy(self) -> bool:
@@ -76,6 +77,7 @@ def entries(library: Library) -> list[Entry]:
             topic=video.topic or NO_TOPIC,
             tags=video.tags,
             archived=True,
+            done=video.done,
         )
         for video in library.archive.all()
     }
@@ -98,6 +100,7 @@ def entries(library: Library) -> list[Entry]:
             topic=known.topic if known else NO_TOPIC,
             tags=known.tags if known else [],
             archived=bool(known and known.archived),
+            done=bool(known and known.done),
         )
     return list(found.values())
 
@@ -362,6 +365,11 @@ def register_pages(
             )
         return RedirectResponse(STATUS_PATH, 303)
 
+    def back_to_video(request: Request) -> Response:
+        """Keeps the filter of the list next to it."""
+        query = f"?{request.url.query}" if request.url.query else ""
+        return RedirectResponse(f"{STATUS_PATH}/{request.path_params['id']}{query}", 303)
+
     @route("/{id}/tags", "POST")
     async def change_tags(request: Request) -> Response:
         tiktok_id = request.path_params["id"]
@@ -377,9 +385,16 @@ def register_pages(
             return show(
                 "message.html", 400, section="videos", title="Nicht gespeichert", text=str(error)
             )
-        # Keeps the filter of the list next to it.
-        query = f"?{request.url.query}" if request.url.query else ""
-        return RedirectResponse(f"{STATUS_PATH}/{tiktok_id}{query}", 303)
+        return back_to_video(request)
+
+    @route("/{id}/erledigt", "POST")
+    async def set_done(request: Request) -> Response:
+        tiktok_id = request.path_params["id"]
+        if library.archive.get(tiktok_id) is None:
+            return not_found()
+        form = await request.form(max_files=0, max_fields=5)
+        library.archive.set_done(tiktok_id, form.get("erledigt") == "ja")
+        return back_to_video(request)
 
     def send(path: Path | None, **options: object) -> Response:
         if path is None:
@@ -435,6 +450,7 @@ def register_pages(
             "themen": video.topics,
             "eigene_tags": video.own_tags,
             "hashtags": video.hashtags,
+            "erledigt": video.done,
             "beschreibung": video.description,
             "gesprochener_text": [
                 {"sekunde": s["second"], "text": s["text"]}

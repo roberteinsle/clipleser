@@ -88,7 +88,7 @@ def test_finished_video(web, call):  # noqa: F811
     call("video_lesen", url=URL)
     text = page(web, DETAIL)
 
-    assert "Fertig" in text
+    assert "Offen" in text
     assert "0:06 · 2 Bilder · Transkript de · gerade" in text
     assert "Hallo Welt" in text
     assert "MCP verbunden · claude.ai" in text
@@ -237,7 +237,7 @@ def test_failed_video_shows_the_reason(web, call, tmp_path):  # noqa: F811
 
     (tmp_path / "fail").unlink()
     call("video_lesen", url=URL)
-    assert "Fertig" in page(web)
+    assert "Offen" in page(web)
     assert "blockiert" not in page(web, DETAIL)
 
 
@@ -246,7 +246,7 @@ def test_failed_second_attempt_keeps_the_result(open_web, settings):
     History(settings.history_file).record(ID, history.FAILED, error="kaputt")
     text = page(open_web(), DETAIL)
 
-    assert "Fertig" in text
+    assert "Offen" in text
     assert "kaputt" not in text
 
 
@@ -447,3 +447,40 @@ def test_tags_are_checked(open_web, settings):
     assert web.post("/status/99999/tags", data={"tag": "x"}, headers=FORM).status_code == 404
     assert web.post(DETAIL + "/tags", data={"tag": "x"}, headers=ACCESS).status_code == 403
     assert web.post(DETAIL + "/tags", data={"tag": "x"}).status_code == 403
+
+
+def set_done(web, value, headers=FORM, path=DETAIL):
+    data = {"erledigt": value}
+    return web.post(f"{path}/erledigt?tag=Tiere", data=data, headers=headers)
+
+
+def test_tick_off(open_web, settings):
+    store(settings, TIKTOK_ID)
+    store(settings, "11111", "Schönen Tag")
+    web = open_web()
+    assert "Abhaken" in page(web, DETAIL)
+    assert "✓ Erledigt" not in page(web)
+
+    assert set_done(web, "ja").headers["location"] == f"{DETAIL}?tag=Tiere"
+    # It survives a restart, and only counts for this video.
+    web = open_web()
+    text = page(web, DETAIL)
+    assert text.count('class="entry done"') == 1
+    assert text.count('<span class="badge ok">✓ Erledigt</span>') == 1
+    assert "Abhaken" not in text
+    assert web.get(f"{DETAIL}/json", headers=ACCESS).json()["erledigt"] is True
+
+    set_done(web, "nein")
+    set_done(web, "nein")
+    assert "✓ Erledigt" not in page(web, DETAIL)
+    assert web.get(f"{DETAIL}/json", headers=ACCESS).json()["erledigt"] is False
+
+
+def test_tick_off_is_protected(open_web, settings):
+    store(settings, TIKTOK_ID)
+    web = open_web()
+
+    assert set_done(web, "ja", headers=ACCESS).status_code == 403
+    assert set_done(web, "ja", headers={"origin": PUBLIC_URL}).status_code == 403
+    assert set_done(web, "ja", path="/status/99999").status_code == 404
+    assert "✓ Erledigt" not in page(web)

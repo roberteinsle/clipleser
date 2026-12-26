@@ -18,6 +18,7 @@
 
   --color-ok: #1d6b39;
   --color-ok-bg: #e8f5ec;
+  --color-ok-soft: #f0f9f3;
   --color-run: #2b54a8;
   --color-run-bg: #e6eeff;
   --color-err: #a8261b;
@@ -176,6 +177,12 @@ button.primary:hover {
 button.danger {
   border-color: var(--color-err);
   color: var(--color-err);
+}
+
+button.done {
+  border-color: var(--color-ok);
+  background: var(--color-ok-bg);
+  color: var(--color-ok);
 }
 
 button:disabled {
@@ -543,6 +550,10 @@ span.tag {
   border-color: var(--color-ink);
 }
 
+.entry.done {
+  background: var(--color-ok-soft);
+}
+
 .entry img,
 .placeholder {
   flex: none;
@@ -588,6 +599,8 @@ span.tag {
   flex: none;
   padding: 3px 9px;
   border-radius: 999px;
+  background: var(--color-line-soft);
+  color: var(--color-ink-soft);
   font: 600 11px/1.4 var(--font-sans);
   white-space: nowrap;
 }
@@ -956,6 +969,9 @@ dialog .actions {
   .entry[aria-current],
   .entry[aria-current]:hover {
     border-color: var(--color-accent);
+  }
+
+  .entry[aria-current]:not(.done) {
     background: var(--color-accent-soft);
   }
 }

@@ -1,6 +1,6 @@
 "use strict";
 
-// Copy buttons, dialogs, search while typing, and lists that refresh while a video is being read.
+// Copy buttons, dialogs, ticking off, search while typing, and lists that refresh while a video is being read.
 
 async function copy(button) {
   const source = document.getElementById(button.dataset.copy);
@@ -57,6 +57,27 @@ async function load(address) {
     main.toggleAttribute("data-busy", next.hasAttribute("data-busy"));
   };
 }
+
+// Ticking a video off must not jump back to the top of list and page.
+document.addEventListener("submit", async (event) => {
+  const form = event.target;
+  if (!("inPlace" in form.dataset)) return;
+  event.preventDefault();
+  const { submitter } = event;
+  const address = location.href;
+  try {
+    const body = new URLSearchParams(new FormData(form, submitter));
+    const response = await fetch(form.action, { method: "POST", body });
+    const show = response.ok && (await load(address));
+    if (!show) throw new Error("not saved");
+    if (address !== location.href) return;
+    show();
+    document.getElementById(submitter.id)?.focus({ preventScroll: true });
+  } catch {
+    // The page then shows what is really stored, or that the server cannot be reached.
+    location.reload();
+  }
+});
 
 const search = document.getElementById("search");
 let searches = 0;
