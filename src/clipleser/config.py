@@ -41,6 +41,10 @@ class Settings:
         return self.data_dir / "history.json"
 
     @property
+    def projects_file(self) -> Path:
+        return self.data_dir / "projects.json"
+
+    @property
     def videos_dir(self) -> Path:
         return self.data_dir / "videos"
 

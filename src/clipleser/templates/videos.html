@@ -67,6 +67,7 @@
           <strong>{{ marked(entry.title) }}</strong>
           <span class="meta">{% if entry.photos %}{{ entry.photos }} {{ "Foto" if entry.photos == 1 else "Fotos" }} · {% elif entry.duration %}{{ entry.duration | duration }} · {% endif %}{{ entry.time | ago }}</span>
           {% if entry.tags %}<span class="meta">{% for name in entry_tags(entry) %}{{ " · " if not loop.first }}{{ marked(name) }}{% endfor %}</span>{% endif %}
+          {% if project_line(entry) %}<span class="meta">{{ project_line(entry) }}</span>{% endif %}
         </span>
         {{ badge(entry) }}
       </a>
@@ -135,6 +136,22 @@
     <button>Hinzufügen</button>
   </form>
   <datalist id="known-tags">{% for name in suggestions %}<option value="{{ name }}">{% endfor %}</datalist>
+  {% if projects %}
+  <h2>Projekte</h2>
+  <ul class="rows projects">
+    {% for project in projects %}
+    <li>
+      <span class="project-name" id="project-{{ project.id }}">{{ project.name }}</span>
+      <form class="choice" method="post" action="{{ link('/status/' ~ current.id ~ '/projekt') }}" data-in-place role="group" aria-labelledby="project-{{ project.id }}">
+        <input type="hidden" name="projekt" value="{{ project.id }}">
+        {% for state, label in project_states.items() %}
+        <button id="{{ state }}-{{ project.id }}" class="{{ state }}" name="stand" value="{{ state }}" aria-pressed="{{ "true" if detail.video.marks.get(project.id, "offen") == state else "false" }}">{{ label }}</button>
+        {% endfor %}
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
   {% if detail.frames %}
   <h2>{{ "Fotos" if detail.video.photos else "Bilder" }}</h2>
   <ol class="frames{% if detail.video.photos %} photos{% endif %}" tabindex="0" aria-label="{{ "Fotos des Beitrags" if detail.video.photos else "Bilder aus dem Video" }}">

@@ -24,11 +24,12 @@ Alles liegt im Docker-Volume `clipleser-data`. Wird es gelöscht, ist das Archiv
 | Pfad | Inhalt | Sichern? |
 |---|---|---|
 | `/data/videos` | das Archiv, je Video ein Ordner | ja, wenn es dir wichtig ist |
+| `/data/projects.json` | deine Projekte | ja, zusammen mit `videos` |
 | `/data/oauth.json` | Zugänge der verbundenen Programme | nein, neu verbinden geht schneller |
 | `/data/history.json` | wartende und fehlgeschlagene Videos | nein |
 | `/data/models` | Modell für die Spracherkennung | nein, lädt sich neu |
 
-Zum Wiederherstellen den Ordner `videos` zurückkopieren und den Container neu starten. Eine Datenbank gibt es nicht, Clipleser liest das Archiv beim Start aus den Ordnern.
+Zum Wiederherstellen den Ordner `videos` und die Datei `projects.json` zurückkopieren und den Container neu starten. Eine Datenbank gibt es nicht, Clipleser liest das Archiv beim Start aus den Ordnern.
 
 ## Automatisch deployen (eigener Fork)
 
