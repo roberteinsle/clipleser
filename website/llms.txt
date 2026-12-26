@@ -1,0 +1,35 @@
+# Clipleser
+
+> Clipleser ist ein freier MCP-Server für den eigenen Server, der TikTok-Videos für Claude lesbar macht. Nutzer schicken Claude einen TikTok-Link, Clipleser liefert Beschreibung, gesprochenen Text und Bilder mit Zeitangabe.
+
+- Kein gehosteter Dienst: Jeder betreibt seine eigene Installation, für genau eine Person.
+- Quellen: nur TikTok, Videos bis 15 Minuten und 300 MB, auch Foto-Beiträge und Kurzlinks.
+- Funktioniert mit claude.ai und Claude Code. Die Zusammenfassung schreibt Claude, nicht Clipleser.
+- Die Spracherkennung (Whisper) läuft auf dem eigenen Server, ohne API-Schlüssel und ohne Grafikkarte.
+- Gelesene Videos bleiben in einem durchsuchbaren Archiv, bis der Betreiber sie löscht.
+- Voraussetzungen: Server mit Coolify und 3 GB freiem RAM, Domain bei Cloudflare mit Zero Trust.
+- Kostenlos, Lizenz AGPL-3.0. Unabhängiges Projekt ohne Verbindung zu TikTok oder Anthropic.
+- Sprache von Oberfläche und Handbuch: Deutsch.
+
+## Einrichten
+
+- [Installation](https://raw.githubusercontent.com/roberteinsle/clipleser/main/handbuch/Installation.md): Cloudflare Access, Coolify, Umgebungsvariablen und Prüfung
+- [Mit Claude verbinden](https://raw.githubusercontent.com/roberteinsle/clipleser/main/handbuch/Mit-Claude-verbinden.md): Connector in claude.ai und Befehl für Claude Code
+
+## Benutzen
+
+- [Videos lesen](https://raw.githubusercontent.com/roberteinsle/clipleser/main/handbuch/Videos-lesen.md): Links, Beispielfragen, Modi und Grenzen
+- [Archiv](https://raw.githubusercontent.com/roberteinsle/clipleser/main/handbuch/Archiv.md): Suche, Tags, Download und Löschen
+- [Fragen und Antworten](https://raw.githubusercontent.com/roberteinsle/clipleser/main/handbuch/Fragen-und-Antworten.md): Kosten, andere Plattformen, Sprachen und Dauer
+
+## Betreiben
+
+- [Betrieb](https://raw.githubusercontent.com/roberteinsle/clipleser/main/handbuch/Betrieb.md): Updates, Überwachung, Speicherplatz und Backup
+- [Fehlerbehebung](https://raw.githubusercontent.com/roberteinsle/clipleser/main/handbuch/Fehlerbehebung.md): Fehlermeldungen und was hilft
+- [Sicherheit und Datenschutz](https://raw.githubusercontent.com/roberteinsle/clipleser/main/handbuch/Sicherheit-und-Datenschutz.md): Schutz je Adresse und Empfänger von Daten
+
+## Optional
+
+- [Werkzeuge](https://raw.githubusercontent.com/roberteinsle/clipleser/main/handbuch/Werkzeuge.md): die MCP-Werkzeuge video_lesen, video_seite und bild_gross
+- [Entwicklung](https://raw.githubusercontent.com/roberteinsle/clipleser/main/handbuch/Entwicklung.md): lokal starten, testen, mitmachen
+- [Quellcode](https://github.com/roberteinsle/clipleser): Repository auf GitHub

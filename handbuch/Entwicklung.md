@@ -35,7 +35,7 @@ uv run ruff format --check && uv run ruff check && uv run pytest
 ## Handbuch und Projektseite ändern
 
 - **Handbuch:** die Dateien in `handbuch/` ändern. Nach dem Merge auf `main` überträgt eine GitHub Action sie ins Wiki. Direkte Änderungen im Wiki werden dabei überschrieben.
-- **Projektseite:** liegt in `website/`, ohne Build-Schritt. Nach dem Merge veröffentlicht eine GitHub Action sie über GitHub Pages.
+- **Projektseite:** liegt in `website/`, ohne Build-Schritt. Nach dem Merge veröffentlicht eine GitHub Action sie über GitHub Pages. Ändern sich Umfang, Grenzen oder Handbuchseiten, auch `llms.txt` anpassen, bei neuen Seiten `sitemap.xml`.
 
 Das Wiki lokal erzeugen und dabei alle Verweise prüfen:
 
