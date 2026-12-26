@@ -76,7 +76,7 @@ def page(template: str, status: int = 200, **values: object) -> Response:
 
 
 async def asset(request: Request) -> Response:
-    """Style, script and fonts. They are public in the repository and need no sign-in."""
+    """Style, script, icons and fonts. They are public in the repository and need no sign-in."""
     path = ASSETS.get(request.path_params["path"])
     if path is None:
         return PlainTextResponse("Nicht gefunden", 404)

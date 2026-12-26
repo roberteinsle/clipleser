@@ -56,13 +56,21 @@ Selbst gehostet aus den `@fontsource`-Paketen in `static/fonts/`, Lizenz OFL.
 - Keine Animation außer 150 ms für Hover und Fokus.
 - Unter 900 px eine Spalte: erst Link-Eingabe und Liste, ein Tipp öffnet das Video als eigene Seite mit „← Zurück“. Buttons mindestens 44 px hoch.
 
+## App-Icon und Favicon
+
+Ein Play-Dreieck aus Textzeilen, weiß auf `ink`, die mittlere Zeile in `accent`: Video wird Text.
+
+- `.github/app-icon.svg` ist die Vorlage für `static/apple-touch-icon.png` (180 px) und `static/icon-512.png`. Vollflächig ohne runde Ecken und ohne Transparenz, die Ecken rundet das Handy.
+- `static/favicon.svg` hat nur drei Zeilen, damit es bei 16 px scharf bleibt. `static/favicon-32.png` ist dasselbe für Browser ohne SVG-Favicons.
+- Nach einer Änderung an den SVG-Dateien die PNG-Dateien neu erzeugen, etwa mit einem Browser in genau dieser Größe.
+
 ## Projektseite
 
 Der Hero in `website/` ist ein Kachelraster (Bento): links eine Fläche in `ink` mit der Überschrift in `bg`, dem Akzentwort in `accent` (auf Schwarz lesbar) und einem weißen Haupt-Button, rechts das Beispiel als Kacheln. 12 px Abstand, Radius 8 px. Eine gewählte Textzeile wechselt das Bild, ohne Skript und ohne Autoplay.
 
 ## Abnahme
 
-- Alle Farben aus den Tokens. Ausnahmen, weil dort keine CSS-Variablen gehen: `theme-color` und `logo.svg`.
+- Alle Farben aus den Tokens. Ausnahmen, weil dort keine CSS-Variablen gehen: `theme-color`, `app.webmanifest`, `logo.svg` und die Icons.
 - Keine Anfragen an fremde Server
 - Höchstens ein schwarzer Haupt-Button pro Seite
 - Status immer als Wort im Badge, nie nur Farbe

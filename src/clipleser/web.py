@@ -17,7 +17,7 @@ from clipleser.oauth import CONFIRM_PATH, LOOPBACK_HOSTS, OAuthProvider
 # form-action also applies to the redirect that follows the form, so Claude has to be listed.
 CSP = (
     "default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; "
-    "connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; "
+    "connect-src 'self'; manifest-src 'self'; base-uri 'none'; frame-ancestors 'none'; "
     "form-action 'self' https://claude.ai http://localhost:* http://127.0.0.1:*"
 )
 SECURITY_HEADERS = {

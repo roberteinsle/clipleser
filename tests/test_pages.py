@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import shutil
 import time
 
@@ -351,6 +352,30 @@ def test_assets_are_local_and_colors_stay_in_the_style_sheet(web):
     assert "http" not in style + web.get("/assets/fonts.css").text
     assert "color: var(--color-accent);" not in style.replace("border-color", "")
     assert "#" not in style.split("color-scheme: light")[1]
+
+
+def test_icons_for_browser_tab_and_home_screen(web):
+    text = page(web, "/status")
+    links = dict(re.findall(r'<link rel="(apple-touch-icon|manifest)" href="([^"]+)"', text))
+    icons = re.findall(r'<link rel="icon" href="([^"]+)"', text)
+    assert len(icons) == 2
+    # The phone may fetch these without the Cloudflare sign-in, so they must be public.
+    for address in [*icons, *links.values()]:
+        assert address.startswith("/assets/")
+        assert web.get(address).status_code == 200
+
+    touch_icon = web.get(links["apple-touch-icon"]).content
+    assert touch_icon[16:24] == (180).to_bytes(4) * 2
+    # Color type 2 has no alpha channel. iOS fills transparent areas on its own.
+    assert touch_icon[25] == 2
+
+    response = web.get(links["manifest"])
+    assert response.headers["content-type"].startswith("application/manifest+json")
+    assert "manifest-src 'self'" in response.headers["content-security-policy"]
+    manifest = response.json()
+    assert manifest["start_url"] == "/status"
+    for icon in manifest["icons"]:
+        assert web.get(f"/assets/{icon['src']}").status_code == 200
 
 
 def test_wording_of_times_and_sizes():

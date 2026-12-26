@@ -49,6 +49,15 @@ Ein Klick auf eine Zeitangabe zeigt das passende Bild.
 
 Kopiere die Adresse des Videos aus dem Browser und schick sie Claude. Es bekommt alles Gespeicherte samt deinen Tags, ohne neuen Download. Das klappt auch, wenn das Video bei TikTok inzwischen gelöscht ist.
 
+## Auf den Startbildschirm legen
+
+So öffnest du das Archiv auf dem iPhone wie eine App:
+
+1. `https://clipleser.example.com/status` in Safari öffnen und anmelden.
+2. **Teilen** → **Zum Home-Bildschirm** → **Hinzufügen**.
+
+Clipleser startet dann ohne Adressleiste mit der Videoliste. Nach Ablauf der Cloudflare-Anmeldung fragt es wieder danach.
+
 ## Einstellungen
 
 Dort stehen Anzahl der Videos, belegter und freier Speicher und die Grenzen. Die Seite ist nur zum Ansehen, festgelegt wird alles auf dem Server.

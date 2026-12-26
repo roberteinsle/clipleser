@@ -5,7 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#ffffff">
 <title>{% block title %}Clipleser{% endblock %}</title>
-<link rel="icon" href="/assets/logo.svg?v={{ version }}" type="image/svg+xml">
+<meta name="apple-mobile-web-app-title" content="Clipleser">
+<link rel="icon" href="/assets/favicon-32.png?v={{ version }}" sizes="32x32" type="image/png">
+<link rel="icon" href="/assets/favicon.svg?v={{ version }}" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v={{ version }}">
+<link rel="manifest" href="/assets/app.webmanifest?v={{ version }}">
 <link rel="stylesheet" href="/assets/fonts.css?v={{ version }}">
 <link rel="stylesheet" href="/assets/app.css?v={{ version }}">
 <script src="/assets/app.js?v={{ version }}" defer></script>
