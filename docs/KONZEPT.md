@@ -98,7 +98,7 @@ Die Weboberfläche liegt unter `/status` und damit hinter derselben Access-Anwen
 
 **Eigene Tags:** Je Video lassen sich eigene Tags ergänzen und unpassende entfernen. Beides steht in `tags.json` im Ordner des Videos und bleibt bei Updates erhalten.
 
-**Projekte:** Jedes Video hat je Projekt einen Stand: offen, umgesetzt oder nicht nötig. Ohne Angabe gilt offen, auch bei neuen Projekten und Videos. Die Liste nennt je Video die offenen Projekte. Die Projekte stehen in `/data/projects.json`, der Stand in `projects.json` im Ordner des Videos. Er hängt an der Nummer des Projekts, nicht am Namen, und übersteht deshalb das Umbenennen. Claude bekommt ihn nicht.
+**Projekte:** Jedes Video hat je Projekt einen Stand: offen, umgesetzt oder nicht nötig. Ohne Angabe gilt offen, auch bei neuen Projekten und Videos. Die Liste nennt je Video die offenen Projekte. Beim Video selbst sind die Projekte zugeklappt, der Browser merkt sich, wenn du sie aufklappst. Die Projekte stehen in `/data/projects.json`, der Stand in `projects.json` im Ordner des Videos. Er hängt an der Nummer des Projekts, nicht am Namen, und übersteht deshalb das Umbenennen. Claude bekommt ihn nicht.
 
 ## 7. Sicherheit
 

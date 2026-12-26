@@ -41,11 +41,31 @@ if (selected && matchMedia("(min-width: 900px)").matches) {
   selected.scrollIntoView({ block: "nearest" });
 }
 
+// The projects stay folded or unfolded from one video to the next.
+const UNFOLDED = "projects-unfolded";
+
+function foldProjects(page) {
+  const list = page.getElementById("project-list");
+  if (list) list.open = localStorage.getItem(UNFOLDED) === "1";
+}
+
+foldProjects(document);
+
+// This event does not bubble.
+document.addEventListener(
+  "toggle",
+  ({ target }) => {
+    if (target.id === "project-list") localStorage.setItem(UNFOLDED, target.open ? "1" : "0");
+  },
+  true,
+);
+
 // Fetches list and video from an address of the archive. The search field stays as it is.
 async function load(address) {
   const response = await fetch(address);
   if (!response.ok || response.redirected) return null;
   const page = new DOMParser().parseFromString(await response.text(), "text/html");
+  foldProjects(page);
   return () => {
     const main = document.querySelector("main");
     const next = page.querySelector("main");

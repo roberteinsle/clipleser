@@ -137,7 +137,8 @@
   </form>
   <datalist id="known-tags">{% for name in suggestions %}<option value="{{ name }}">{% endfor %}</datalist>
   {% if projects %}
-  <h2>Projekte</h2>
+  <details class="project-list" id="project-list">
+  <summary><h2>Projekte</h2><span class="meta">{{ detail.project_counts }}</span></summary>
   <ul class="rows projects">
     {% for project in projects %}
     <li>
@@ -151,6 +152,7 @@
     </li>
     {% endfor %}
   </ul>
+  </details>
   {% endif %}
   {% if detail.frames %}
   <h2>{{ "Fotos" if detail.video.photos else "Bilder" }}</h2>

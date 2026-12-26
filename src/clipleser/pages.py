@@ -240,6 +240,7 @@ def register_pages(
                 "segments": [(s, nearest_frame(frames, s["second"])) for s in segments],
                 "full_text": full_text(video, segments),
                 "transcript": "\n".join(s["text"] for s in segments),
+                "project_counts": projects.counts(known_projects, video.marks),
                 "can_download": library.archive.file(current.id, "video.mp4") is not None,
             }
 

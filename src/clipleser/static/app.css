@@ -825,6 +825,42 @@ dialog .actions {
 
 /* What was done with a video in each project */
 
+.project-list {
+  margin-top: 16px;
+}
+
+.project-list summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.project-list summary::-webkit-details-marker {
+  display: none;
+}
+
+.project-list summary::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: 0 3px 0 1px;
+  border: solid var(--color-ink);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(-45deg);
+}
+
+.project-list[open] summary::before {
+  transform: translateY(-2px) rotate(45deg);
+}
+
+.project-list summary:hover h2 {
+  color: var(--color-ink);
+}
+
 .projects {
   max-width: 640px;
   margin-top: 8px;
@@ -979,6 +1015,7 @@ dialog .actions {
   .button,
   .tag,
   .more-tags summary,
+  .project-list summary,
   .sorts a {
     min-height: 44px;
   }

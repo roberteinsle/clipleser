@@ -36,7 +36,9 @@ Leg deine Projekte unter **Einstellungen** an. Danach hat jedes Video im Archiv 
 | **Umgesetzt** | du hast das Video in diesem Projekt umgesetzt |
 | **Nicht nötig** | das Video bringt diesem Projekt nichts |
 
-Ein Klick beim Video speichert sofort. In der Liste steht unter jedem Video, für welche Projekte es noch offen ist. Ist nichts mehr offen, steht dort, wo du es umgesetzt hast.
+Beim Video klappst du die Projekte mit dem kleinen Pfeil auf und zu. Der Browser merkt sich das für alle Videos. Auch zugeklappt steht daneben, wie viele Projekte offen, umgesetzt oder nicht nötig sind.
+
+Ein Klick auf einen Stand speichert sofort. In der Liste steht unter jedem Video, für welche Projekte es noch offen ist. Ist nichts mehr offen, steht dort, wo du es umgesetzt hast.
 
 Möglich sind 20 Projekte mit Namen bis 40 Zeichen. Beim Umbenennen bleibt der Stand erhalten, beim Löschen eines Projekts geht er bei allen Videos verloren.
 
