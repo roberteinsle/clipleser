@@ -16,7 +16,7 @@
   <h1>TikTok-Videos, <em>lesbar</em> für Claude.</h1>
   <form class="reader" method="post" action="/status" data-busy-label="Liest …">
     <label class="hidden" for="url">TikTok-Link</label>
-    <input id="url" name="url" type="text" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="2000" required placeholder="https://www.tiktok.com/@…/video/…" value="{{ url }}"{% if error %} aria-invalid="true" aria-describedby="url-error"{% endif %}>
+    <input id="url" name="url" type="text" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="2000" required placeholder="https://www.tiktok.com/@…" value="{{ url }}"{% if error %} aria-invalid="true" aria-describedby="url-error"{% endif %}>
     <button class="primary">Lesen →</button>
   </form>
   {% if error %}<p class="error" id="url-error" role="alert">{{ error }}</p>{% endif %}
@@ -57,7 +57,7 @@
         {% if entry.archived %}<img src="/status/{{ entry.id }}/vorschau" alt="" width="38" height="52" loading="lazy">{% else %}<span class="placeholder"></span>{% endif %}
         <span class="entry-text">
           <strong>{{ entry.title }}</strong>
-          <span class="meta">{% if entry.duration %}{{ entry.duration | duration }} · {% endif %}{{ entry.time | ago }}</span>
+          <span class="meta">{% if entry.photos %}{{ entry.photos }} {{ "Foto" if entry.photos == 1 else "Fotos" }} · {% elif entry.duration %}{{ entry.duration | duration }} · {% endif %}{{ entry.time | ago }}</span>
           {% if entry.tags %}<span class="meta">{{ entry.tags[:3] | join(" · ") }}</span>{% endif %}
         </span>
         {{ badge(entry) }}
@@ -80,12 +80,17 @@
     <div>
       <h2 class="video-title">{{ current.title }}</h2>
       {% if detail %}
+      {% if detail.video.photos %}
+      <p class="meta caps">{{ detail.video.photos }} {{ "Foto" if detail.video.photos == 1 else "Fotos" }} · {{ detail.video.added | ago }}</p>
+      {% else %}
       <p class="meta caps">{{ detail.video.duration | duration }} · {{ detail.frames | length }} {{ "Bild" if detail.frames | length == 1 else "Bilder" }} · {% if detail.segments %}Transkript {{ detail.video.language or "" }}{% else %}Kein gesprochener Text{% endif %} · {{ detail.video.added | ago }}</p>
+      {% endif %}
       {% endif %}
     </div>
     {% if detail %}
     <div class="actions">
       {% if detail.can_download %}<a class="button" href="/status/{{ current.id }}/video" download>Video laden</a>{% endif %}
+      {% if detail.video.photos %}<a class="button" href="/status/{{ current.id }}/fotos" download>Fotos laden</a>{% endif %}
       <button type="button" data-copy="full-text">Text kopieren</button>
       <a class="button" href="/status/{{ current.id }}/json" download>Als JSON</a>
     </div>
@@ -118,13 +123,15 @@
   </form>
   <datalist id="known-tags">{% for name in suggestions %}<option value="{{ name }}">{% endfor %}</datalist>
   {% if detail.frames %}
-  <h2>Bilder</h2>
-  <ol class="frames" tabindex="0" aria-label="Bilder aus dem Video">
+  <h2>{{ "Fotos" if detail.video.photos else "Bilder" }}</h2>
+  <ol class="frames{% if detail.video.photos %} photos{% endif %}" tabindex="0" aria-label="{{ "Fotos des Beitrags" if detail.video.photos else "Bilder aus dem Video" }}">
     {% for frame in detail.frames %}
-    <li id="bild-{{ loop.index0 }}"><img src="/status/{{ current.id }}/bild/{{ detail.mode }}/{{ frame.file }}" alt="Bild bei {{ frame.second | timestamp }}" width="118" height="210" loading="lazy"><span class="meta">{{ frame.second | timestamp }}</span></li>
+    {% set caption = "Foto " ~ frame.photo if detail.video.photos else frame.second | timestamp %}
+    <li id="bild-{{ loop.index0 }}"><img src="/status/{{ current.id }}/bild/{{ detail.mode }}/{{ frame.file }}" alt="{{ caption if detail.video.photos else "Bild bei " ~ caption }}" width="118" height="210" loading="lazy"><span class="meta">{{ caption }}</span></li>
     {% endfor %}
   </ol>
   {% endif %}
+  {% if not detail.video.photos %}
   <div class="list-head">
     <h2>Gesprochener Text</h2>
     {% if detail.segments %}<button type="button" data-copy="transcript">Nur Transkript kopieren</button>{% endif %}
@@ -138,17 +145,18 @@
   {% else %}
   <p class="empty">In diesem Video wurde kein gesprochener Text erkannt.</p>
   {% endif %}
+  {% endif %}
   <pre id="full-text" hidden>{{ detail.full_text }}</pre>
   <pre id="transcript" hidden>{{ detail.transcript }}</pre>
   {% endif %}
   {% if not current.is_busy %}
   <p class="delete"><button type="button" data-open="delete-dialog">{{ "Löschen" if detail else "Eintrag entfernen" }}</button></p>
 <dialog id="delete-dialog" aria-labelledby="delete-title">
-  <h2 class="dialog-title" id="delete-title">{{ "Video löschen?" if detail else "Eintrag entfernen?" }}</h2>
-  <p>{% if detail %}„{{ current.title }}“ wird mit Originalvideo, Bildern und Text endgültig gelöscht.{% else %}Der Eintrag verschwindet aus der Liste. Gespeichert ist zu diesem Video nichts.{% endif %}</p>
+  <h2 class="dialog-title" id="delete-title">{{ "Beitrag löschen?" if detail and detail.video.photos else "Video löschen?" if detail else "Eintrag entfernen?" }}</h2>
+  <p>{% if detail %}„{{ current.title }}“ wird mit {{ "allen Fotos" if detail.video.photos else "Originalvideo, Bildern und Text" }} endgültig gelöscht.{% else %}Der Eintrag verschwindet aus der Liste. Gespeichert ist zu diesem Video nichts.{% endif %}</p>
   <form method="post" action="/status/{{ current.id }}/loeschen" class="actions">
     <button type="button" data-close>Abbrechen</button>
-    <button class="danger">{{ "Video löschen" if detail else "Entfernen" }}</button>
+    <button class="danger">{{ "Beitrag löschen" if detail and detail.video.photos else "Video löschen" if detail else "Entfernen" }}</button>
   </form>
 </dialog>
   {% endif %}

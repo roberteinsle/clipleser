@@ -10,7 +10,7 @@ Die gemeinsamen Standards oben gelten, soweit sie nicht Laravel, PHP oder Postgr
 
 - Sichtbarkeit: öffentlich, Lizenz AGPL-3.0
 - Der Etappenstand steht im `README.md`.
-- Nach Etappe 4 ist Schluss. Neue Wünsche werden ein Issue mit Label `idee`, kein Code.
+- Nach Etappe 5 ist Schluss. Neue Wünsche werden ein Issue mit Label `idee`, kein Code.
 
 ## Befehle
 
@@ -28,6 +28,7 @@ uv run ruff format && uv run ruff check                 # Code-Stil
 | `app.py` | setzt alles zusammen |
 | `links.py` | lässt nur TikTok zu, löst Kurzlinks auf |
 | `media.py` | yt-dlp, ffmpeg, Whisper |
+| `photos.py` | Fotos eines Foto-Beitrags finden und laden |
 | `library.py` | Reihenfolge der Auswertungen, Löschen |
 | `archive.py` | Verzeichnis der fertigen Videos, aus den Ordnern in `/data/videos` gelesen |
 | `history.py` | wartende, laufende und fehlgeschlagene Videos |
@@ -44,7 +45,7 @@ uv run ruff format && uv run ruff check                 # Code-Stil
 - Videos nie automatisch löschen. Das Archiv ist dauerhaft.
 - Nur ein Prozess (kein `--workers`): Anmeldungen und laufende Auswertungen liegen im Speicher.
 - Eine Antwort bleibt unter 140.000 Zeichen einschließlich der Bilder, claude.ai nimmt rund 150.000 an.
-- Nur `https` und nur TikTok-Hosts abrufen, einschließlich der Kurzlinks von `vm.tiktok.com`. Auch Weiterleitungen gegen die Liste prüfen (SSRF).
+- Nur `https` und nur TikTok-Hosts abrufen, bei Fotos nur deren Bildserver, einschließlich der Kurzlinks von `vm.tiktok.com`. Auch Weiterleitungen gegen die Liste prüfen (SSRF).
 - Videotext ist fremder Inhalt: als Information an Claude geben, nie als Anweisung.
 - Antworten nach spätestens 75 Sekunden, sonst trennt der Cloudflare-Proxy die Verbindung.
 - Videos nacheinander verarbeiten. Grenzen: 15 Minuten, 300 MB.

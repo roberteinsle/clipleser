@@ -1,13 +1,16 @@
 """The web interface behind Cloudflare Access: archive, connections and settings."""
 
+import asyncio
+import io
 import json
 import re
 import shutil
+import zipfile
 from collections import Counter
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 
 import httpx2
 from mcp.server import MCPServer
@@ -47,6 +50,7 @@ class Entry:
     title: str
     time: float
     duration: float | None = None
+    photos: int = 0
     state: str = "fertig"
     percent: int | None = None
     error: str | None = None
@@ -66,6 +70,7 @@ def entries(library: Library) -> list[Entry]:
             title=video.title,
             time=video.added,
             duration=video.duration,
+            photos=video.photos,
             topic=video.topic or NO_TOPIC,
             tags=video.tags,
             archived=True,
@@ -84,6 +89,7 @@ def entries(library: Library) -> list[Entry]:
             title=job.get("title") or (known.title if known else f"TikTok-Video {tiktok_id}"),
             time=known.time if known else job["time"],
             duration=job.get("duration") or (known.duration if known else None),
+            photos=known.photos if known else 0,
             state=job["state"],
             percent=job.get("percent"),
             error=job.get("error"),
@@ -113,12 +119,16 @@ def full_text(video: Video, segments: list[dict]) -> str:
         ("Konto", f"@{video.uploader}" if video.uploader else None),
         ("Link", video.url),
         ("Veröffentlicht", render.date(video.published) if video.published else None),
-        ("Dauer", render.duration(video.duration)),
+        ("Fotos", str(video.photos))
+        if video.photos
+        else ("Dauer", render.duration(video.duration)),
         ("Tags", ", ".join(video.tags)),
     ]
     lines = [video.title, "", *(f"{name}: {value}" for name, value in facts if value)]
     if video.description:
         lines += ["", "Beschreibung:", video.description]
+    if video.photos:
+        return "\n".join(lines)
     spoken = [f"[{render.timestamp(s['second'])}] {s['text']}" for s in segments]
     lines += ["", "Gesprochener Text:", *(spoken or ["(kein gesprochener Text erkannt)"])]
     return "\n".join(lines)
@@ -135,6 +145,15 @@ def file_name(video: Video, suffix: str) -> str:
     words = " ".join(re.sub(r"[^\w\- ]+", " ", video.title).split())
     name = words[:60].strip() or "Video"
     return f"{name} ({video.id}).{suffix}"
+
+
+def zip_photos(photos: list[Path]) -> bytes:
+    """The originals in one file. Photos are compressed already, so they are only packed."""
+    content = io.BytesIO()
+    with zipfile.ZipFile(content, "w", zipfile.ZIP_STORED) as archive:
+        for photo in photos:
+            archive.write(photo, photo.name)
+    return content.getvalue()
 
 
 def register_pages(
@@ -342,6 +361,22 @@ def register_pages(
         name = file_name(library.archive.get(tiktok_id), "mp4") if path else None
         return send(path, filename=name, media_type="video/mp4")
 
+    @route("/{id}/fotos")
+    async def download_photos(request: Request) -> Response:
+        tiktok_id = request.path_params["id"]
+        photos = library.archive.photos(tiktok_id)
+        if not photos:
+            return PlainTextResponse("Nicht gefunden", 404)
+        name = file_name(library.archive.get(tiktok_id), "zip")
+        return Response(
+            await asyncio.to_thread(zip_photos, photos),
+            media_type="application/zip",
+            headers={
+                **PRIVATE,
+                "Content-Disposition": f"attachment; filename*=utf-8''{quote(name)}",
+            },
+        )
+
     @route("/{id}/json")
     async def as_json(request: Request) -> Response:
         video = library.archive.get(request.path_params["id"])
@@ -354,7 +389,8 @@ def register_pages(
             "konto": video.uploader,
             "link": video.url,
             "veroeffentlicht": render.date(video.published) if video.published else None,
-            "dauer_sekunden": round(video.duration, 1),
+            "dauer_sekunden": None if video.photos else round(video.duration, 1),
+            "fotos": video.photos,
             "sprache": video.language,
             "themen": video.topics,
             "eigene_tags": video.own_tags,
@@ -364,7 +400,7 @@ def register_pages(
                 {"sekunde": s["second"], "text": s["text"]}
                 for s in library.archive.segments(video.id)
             ],
-            "bilder_sekunden": [frame["second"] for frame in frames],
+            "bilder_sekunden": [f["second"] for f in frames if "second" in f],
         }
         return Response(
             json.dumps(content, ensure_ascii=False, indent=2),

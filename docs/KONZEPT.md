@@ -1,6 +1,6 @@
 # Konzept: Clipleser
 
-Stand: 25.12.2026, um das Archiv erweitert (Abschnitt 6)
+Stand: 26.12.2026, um Foto-Beiträge erweitert
 
 Private Adressen, Servernamen und Personennamen sind nach `docs/STANDARDS.md` („Keine persönlichen Daten“) durch Platzhalter ersetzt: `clipleser.example.com` steht für die echte Adresse, „Nur Betreiber“ für die Access-Policy.
 
@@ -11,6 +11,8 @@ Claude kann kein Video ansehen. Die App lädt ein TikTok-Video und gibt Claude d
 **Erfolg:** Link in den Chat, ohne Nacharbeit kommt eine brauchbare Zusammenfassung von Bild und Ton zurück. Geprüft an 5 echten Videos.
 
 **Dazu gekommen am 25.12.2026:** Jedes gelesene Video bleibt dauerhaft in einem Archiv, mit Vorschaubild, Tags, Text zum Kopieren und Originalvideo zum Herunterladen.
+
+**Dazu gekommen am 26.12.2026:** Auch Foto-Beiträge lassen sich lesen.
 
 **Gehört nicht dazu:** Benutzerverwaltung, eigene KI-Zusammenfassungen (das macht Claude), Handy-App.
 
@@ -37,6 +39,8 @@ Claude kann kein Video ansehen. Die App lädt ein TikTok-Video und gibt Claude d
 | `sprache` (Standard) | gesprochene Tipps | 480 px breit, wenige Seiten |
 | `bildschirm` | Aufnahmen mit Code oder Oberflächen | 720 px breit, mehr Seiten |
 
+**Foto-Beiträge** laufen in der App wie ein Video, bestehen aber aus einzelnen Fotos. Claude bekommt alle Fotos in ihrer Reihenfolge, mit Nummer statt Zeitangabe. Bei `bild_gross` steht `sekunde` dann für die Nummer des Fotos. Der Ton wird nicht ausgewertet: Meist ist es nur Musik, aus der die Spracherkennung falschen Text macht.
+
 Claude wählt den Modus selbst und kann ein Video im anderen Modus erneut auswerten.
 
 ## 4. Technik
@@ -46,6 +50,7 @@ Claude wählt den Modus selbst und kann ein Video im anderen Modus erneut auswer
 | Sprache | Python 3.13 | yt-dlp und Whisper sind Python, Laravel bräuchte hier einen zweiten Dienst |
 | MCP | offizielles Python-SDK, Streamable HTTP | von claude.ai und Claude Code unterstützt |
 | Download | yt-dlp | auch in MeTube enthalten |
+| Fotos | Adressen aus der TikTok-Seite, die yt-dlp ohnehin lädt | yt-dlp selbst liefert bei Foto-Beiträgen nur die Musik |
 | Bilder | ffmpeg | alle 2 Sekunden ein Bild, höchstens 40, fast gleiche fallen weg, detailreiche werden stärker komprimiert |
 | Transkript | faster-whisper, Modell `small`, auf der CPU | lokal, kein API-Key |
 | Ablage | Dateien im Docker-Volume | keine Datenbank nötig |
@@ -71,6 +76,7 @@ Die Weboberfläche liegt unter `/status` und damit hinter derselben Access-Anwen
 
 - **Videos:** Link einfügen und lesen, Liste mit Vorschaubild, Titel, Tags und Status. Filtern nach Tag, sortieren nach Datum oder Thema.
 - **Ein Video:** Beschreibung, Bilder, gesprochener Text mit Zeitangabe. Originalvideo herunterladen, alles oder nur das Transkript kopieren, Daten als JSON, löschen.
+- **Ein Foto-Beitrag:** wie ein Video, aber mit Fotos statt Bildern und ohne gesprochenen Text. Die Originalfotos gibt es als ZIP-Datei.
 - **Zugänge:** verbundene Programme sehen und trennen.
 - **Einstellungen:** Speicherplatz und Grenzen, nur zum Ansehen.
 
@@ -87,6 +93,7 @@ Die Weboberfläche liegt unter `/status` und damit hinter derselben Access-Anwen
 - **Was Access schützt:** nur `/authorize` und alles unter `/status`. `/mcp`, `/token`, `/register` und `/.well-known/` bleiben für Claude erreichbar und sind über OAuth abgesichert, sonst kommt Claude nicht durch.
 - **Rücksprungadressen:** nur claude.ai und Claude Code auf dem eigenen Rechner.
 - **Erlaubte Links:** nur https und nur TikTok, damit niemand über die App interne Adressen abruft.
+- **Fotos:** nur https und nur von TikToks Bildservern (`*.tiktokcdn.com`, auch mit Region wie `tiktokcdn-us.com`), ohne Weiterleitungen, höchstens 20 MB je Foto.
 - **Grenzen:** 15 Minuten Länge, 300 MB je Video.
 - **Fremde Inhalte:** Videotext geht als Information an Claude, ausdrücklich nicht als Anweisung.
 
@@ -97,7 +104,7 @@ Die Weboberfläche liegt unter `/status` und damit hinter derselben Access-Anwen
 | TikTok blockiert die IP des Servers | Test am 23.12.2026 bestanden. Falls TikTok später blockiert: Betrieb im Homelab |
 | TikTok ändert etwas, Download bricht | Container neu starten, das aktualisiert yt-dlp |
 | Cloudflare-Proxy trennt lange Anfragen nach rund 100 Sekunden | App antwortet nach spätestens 75 Sekunden, Claude holt das Ergebnis nach. Im Prototyp stehen noch 150 |
-| Foto-Beiträge liefern keine Bilder | in Version 1 nicht enthalten |
+| TikTok ändert die Seite, Foto-Beiträge liefern keine Fotos | `photos.py` anpassen, Videos sind davon nicht betroffen |
 | Transkript mit Fehlern bei Fachbegriffen | größeres Modell `medium` per Variable |
 
 ## 9. Etappen
@@ -109,8 +116,9 @@ Die Weboberfläche liegt unter `/status` und damit hinter derselben Access-Anwen
 | 2 | Connector in claude.ai und Claude Code | 5 Videos brauchbar ausgewertet, beide Videoarten dabei |
 | 3 | Statusseite | nur der Betreiber kommt hinein |
 | 4 | Archiv und neue Oberfläche, am 25.12.2026 nachträglich beschlossen | Videos bleiben, sind nach Themen filterbar und herunterladbar |
+| 5 | Foto-Beiträge, am 26.12.2026 nachträglich beschlossen | alle Fotos eines Beitrags kommen lesbar bei Claude an |
 
-Nach Etappe 4 ist Schluss. Weitere Wünsche kommen als Issue mit Label `idee` ins Repo.
+Nach Etappe 5 ist Schluss. Weitere Wünsche kommen als Issue mit Label `idee` ins Repo.
 
 **Etappe 0, Befehl auf der VM.** Er lädt das Video wirklich herunter; `--simulate` prüft nur die Metadaten. Die Datei verschwindet mit dem Container.
 

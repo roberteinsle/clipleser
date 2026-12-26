@@ -13,7 +13,7 @@ MAX_REDIRECTS = 5
 MAX_URL_LENGTH = 2000
 
 _VIDEO_PATH = re.compile(r"/(?:@[^/]*|share|v|embed)(?:/video)?/(\d{5,25})(?:\.html)?/?", re.ASCII)
-_PHOTO_PATH = re.compile(r"/@[^/]*/photo/\d+/?", re.ASCII)
+_PHOTO_PATH = re.compile(r"/@[^/]*/photo/(\d{5,25})/?", re.ASCII)
 _SHORT_PATH = re.compile(r"/t/\w+/?", re.ASCII)
 
 
@@ -39,12 +39,10 @@ async def resolve_video_id(url: str, client: httpx2.AsyncClient) -> str:
     for _ in range(MAX_REDIRECTS + 1):
         host, path = check_host(url)
         if host in PAGE_HOSTS:
-            if match := _VIDEO_PATH.fullmatch(path):
+            if match := _VIDEO_PATH.fullmatch(path) or _PHOTO_PATH.fullmatch(path):
                 return match.group(1)
-            if _PHOTO_PATH.fullmatch(path):
-                raise VideoError("Foto-Beiträge kann Clipleser nicht auswerten, nur Videos.")
             if not _SHORT_PATH.fullmatch(path):
-                raise VideoError("Der Link führt nicht zu einem einzelnen TikTok-Video.")
+                raise VideoError("Der Link führt nicht zu einem einzelnen TikTok-Beitrag.")
         try:
             # Same request as yt-dlp uses for short links.
             response = await client.head(

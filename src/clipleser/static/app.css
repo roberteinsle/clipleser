@@ -629,6 +629,11 @@ span.tag {
   object-fit: cover;
 }
 
+/* Photos carry text up to the edge, so they are shown uncropped. */
+.photos img {
+  width: auto;
+}
+
 .frames li:target img {
   border-color: var(--color-accent);
   outline: 1px solid var(--color-accent);

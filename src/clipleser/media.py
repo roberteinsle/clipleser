@@ -17,6 +17,7 @@ import numpy as np
 
 from clipleser.config import Settings
 from clipleser.errors import VideoError
+from clipleser.photos import download_photos, find_post, stored_photos
 
 logger = logging.getLogger(__name__)
 
@@ -67,7 +68,9 @@ MODES: dict[Mode, ModeOptions] = {
 }
 
 
-def _run(command: list[str], timeout: int) -> subprocess.CompletedProcess[str]:
+def _run(
+    command: list[str], timeout: int, folder: Path | None = None
+) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         command,
         capture_output=True,
@@ -75,6 +78,7 @@ def _run(command: list[str], timeout: int) -> subprocess.CompletedProcess[str]:
         errors="replace",
         timeout=timeout,
         stdin=subprocess.DEVNULL,
+        cwd=folder,
         check=False,
     )
 
@@ -98,7 +102,7 @@ def write_json(path: Path, data: object) -> None:
 
 
 def download(tiktok_id: str, folder: Path, settings: Settings) -> None:
-    """Create video.mp4 and info.json in the folder."""
+    """Create info.json in the folder, and video.mp4 or the photos of a photo post."""
     if (folder / "info.json").exists():
         return
     if shutil.disk_usage(settings.data_dir).free < settings.min_free_gb * 1024**3:
@@ -128,15 +132,42 @@ def download(tiktok_id: str, folder: Path, settings: Settings) -> None:
         "--socket-timeout",
         "20",
         "--write-info-json",
+        # The page tells whether this is a photo post. It is saved in the working directory.
+        "--write-pages",
         "--output",
-        str(folder / "raw.%(ext)s"),
+        str(folder.resolve() / "raw.%(ext)s"),
         "--",
         f"https://www.tiktok.com/@_/video/{tiktok_id}",
     ]
     try:
-        result = _run(command, DOWNLOAD_TIMEOUT)
+        result = _run(command, DOWNLOAD_TIMEOUT, folder)
     except subprocess.TimeoutExpired:
         raise VideoError("Der Download hat zu lange gedauert.") from None
+
+    post = find_post(folder, tiktok_id)
+    for page in folder.glob("*.dump"):
+        page.unlink()
+    if post:
+        # What yt-dlp makes of a photo post does not matter, at best it is the music.
+        for leftover in folder.glob("raw.*"):
+            leftover.unlink()
+        download_photos(post, folder, limit * 1024 * 1024)
+        write_json(
+            folder / "info.json",
+            {
+                "id": tiktok_id,
+                "url": f"https://www.tiktok.com/@{post.uploader or '_'}/photo/{tiktok_id}",
+                "uploader": post.uploader,
+                "description": post.description,
+                "timestamp": post.timestamp,
+                "photos": len(post.photos),
+                "duration": 0,
+                # Mostly just music, which the speech recognition would turn into invented words.
+                "has_audio": False,
+                "added": time.time(),
+            },
+        )
+        return
 
     output = result.stdout + result.stderr
     if "does not pass filter" in output:
@@ -215,8 +246,9 @@ def extract_thumbnail(folder: Path) -> None:
         return
     # Scaled first, because the filter keeps all its frames in memory.
     temporary = folder / "thumbnail-new.webp"
+    source = next(iter(stored_photos(folder)), folder / "video.mp4")
     _ffmpeg(
-        ["-i", str(folder / "video.mp4"), "-an", "-vf", "scale=160:-2,thumbnail=75"]
+        ["-i", str(source), "-an", "-vf", "scale=160:-2,thumbnail=75"]
         + ["-frames:v", "1", "-c:v", "libwebp", "-quality", "70", str(temporary)]
     )
     temporary.replace(target)
@@ -231,6 +263,9 @@ def extract_frames(folder: Path, mode: Mode, duration: float) -> None:
     for leftover in target.iterdir():
         leftover.unlink()
     options = MODES[mode]
+    if photos := stored_photos(folder):
+        write_json(target / FRAMES_FILE, _shrink_photos(photos, target, options))
+        return
     interval = max(FRAME_INTERVAL, duration / MAX_FRAMES)
     thumbnails = target / "thumbnails.raw"
     filters = (
@@ -264,23 +299,55 @@ def extract_frames(folder: Path, mode: Mode, duration: float) -> None:
                 compact.unlink()
                 continue
         previous = thumbnail
-        if path.stat().st_size > options.max_bytes:
-            compact.replace(path)
-        else:
-            compact.unlink()
+        _choose(path, compact, options)
         kept.append(
             {"file": path.name, "second": round(index * interval, 1), "size": path.stat().st_size}
         )
     write_json(target / FRAMES_FILE, kept)
 
 
+def _choose(path: Path, compact: Path, options: ModeOptions) -> None:
+    """Keep the better image unless it is too big."""
+    if path.stat().st_size > options.max_bytes:
+        compact.replace(path)
+    else:
+        compact.unlink()
+
+
+def _shrink_photos(photos: list[Path], target: Path, options: ModeOptions) -> list[dict]:
+    """One entry per photo. All are kept, because each one was chosen by the author."""
+    entries = []
+    for number, photo in enumerate(photos, 1):
+        path = target / f"{number:03d}.webp"
+        compact = target / f"compact-{path.name}"
+        arguments = ["-i", str(photo)]
+        for quality, output in ((options.quality, path), (options.compact_quality, compact)):
+            arguments += ["-frames:v", "1", "-vf", f"scale='min({options.width},iw)':-2"]
+            arguments += ["-c:v", "libwebp", "-quality", str(quality), str(output)]
+        _ffmpeg(arguments)
+        _choose(path, compact, options)
+        entries.append({"file": path.name, "photo": number, "size": path.stat().st_size})
+    return entries
+
+
 def extract_large_frame(folder: Path, second: float, max_bytes: int) -> bytes:
     """Return one frame in full resolution, compressed until it fits into one answer."""
+    return _large_image(
+        folder, ["-ss", f"{second:.3f}", "-i", str(folder / "video.mp4")], max_bytes
+    )
+
+
+def extract_large_photo(folder: Path, number: int, max_bytes: int) -> bytes:
+    """The same for a photo, counted from 1."""
+    return _large_image(folder, ["-i", str(stored_photos(folder)[number - 1])], max_bytes)
+
+
+def _large_image(folder: Path, source: list[str], max_bytes: int) -> bytes:
     target = folder / f"large-{uuid4().hex}.jpg"
     try:
         for width, quality in ((1080, 3), (1080, 8), (1080, 15), (720, 8), (720, 20), (480, 20)):
             _ffmpeg(
-                ["-ss", f"{second:.3f}", "-i", str(folder / "video.mp4"), "-frames:v", "1"]
+                [*source, "-frames:v", "1"]
                 + ["-vf", f"scale='min({width},iw)':-2", "-q:v", str(quality), str(target)]
             )
             if not target.exists():
