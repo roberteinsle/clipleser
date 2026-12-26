@@ -4,7 +4,7 @@ import httpx2
 import pytest
 
 from clipleser.errors import VideoError
-from clipleser.links import resolve_video_id
+from clipleser.links import archive_video_id, resolve_video_id
 
 VIDEO = "https://www.tiktok.com/@erika.muster/video/7106594312292453675"
 
@@ -97,3 +97,34 @@ def test_accepts_photo_posts():
     result, _ = resolve("https://www.tiktok.com/@a/photo/7106594312292453675")
 
     assert result == "7106594312292453675"
+
+
+ARCHIVE = "https://clipleser.example.com"
+
+
+@pytest.mark.parametrize("end", ["", "/", "?tag=KI&sortierung=thema", "#x"])
+def test_reads_id_from_archive_link(end):
+    link = f" {ARCHIVE}/status/7106594312292453675{end} "
+
+    assert archive_video_id(link, ARCHIVE) == "7106594312292453675"
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        VIDEO,
+        "http://clipleser.example.com/status/7106594312292453675",
+        "https://clipleser.example.com.example.org/status/7106594312292453675",
+        "https://a@clipleser.example.com/status/7106594312292453675",
+        "https://clipleser.example.com:8443/status/7106594312292453675",
+        "https://[/status/7106594312292453675",
+    ],
+)
+def test_other_hosts_are_no_archive_link(url):
+    assert archive_video_id(url, ARCHIVE) is None
+
+
+@pytest.mark.parametrize("path", ["", "/status", "/status/zugaenge", "/status/123456/../x"])
+def test_archive_link_without_video(path):
+    with pytest.raises(VideoError, match="einzelnen Video"):
+        archive_video_id(ARCHIVE + path, ARCHIVE)

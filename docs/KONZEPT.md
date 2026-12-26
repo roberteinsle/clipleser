@@ -1,6 +1,6 @@
 # Konzept: Clipleser
 
-Stand: 26.12.2026, um Foto-Beiträge erweitert
+Stand: 26.12.2026, um Foto-Beiträge und Archiv-Links erweitert
 
 Private Adressen, Servernamen und Personennamen sind nach `docs/STANDARDS.md` („Keine persönlichen Daten“) durch Platzhalter ersetzt: `clipleser.example.com` steht für die echte Adresse, „Nur Betreiber“ für die Access-Policy.
 
@@ -12,7 +12,7 @@ Claude kann kein Video ansehen. Die App lädt ein TikTok-Video und gibt Claude d
 
 **Dazu gekommen am 25.12.2026:** Jedes gelesene Video bleibt dauerhaft in einem Archiv, mit Vorschaubild, Tags, Text zum Kopieren und Originalvideo zum Herunterladen.
 
-**Dazu gekommen am 26.12.2026:** Auch Foto-Beiträge lassen sich lesen.
+**Dazu gekommen am 26.12.2026:** Auch Foto-Beiträge lassen sich lesen. Claude nimmt außerdem Links zum eigenen Archiv an.
 
 **Gehört nicht dazu:** Benutzerverwaltung, eigene KI-Zusammenfassungen (das macht Claude), Handy-App.
 
@@ -40,6 +40,8 @@ Claude kann kein Video ansehen. Die App lädt ein TikTok-Video und gibt Claude d
 | `bildschirm` | Aufnahmen mit Code oder Oberflächen | 720 px breit, mehr Seiten |
 
 **Foto-Beiträge** laufen in der App wie ein Video, bestehen aber aus einzelnen Fotos. Claude bekommt alle Fotos in ihrer Reihenfolge, mit Nummer statt Zeitangabe. Bei `bild_gross` steht `sekunde` dann für die Nummer des Fotos. Der Ton wird nicht ausgewertet: Meist ist es nur Musik, aus der die Spracherkennung falschen Text macht.
+
+**Archiv-Links:** `video_lesen` nimmt auch die Adresse eines Videos im Archiv (`https://clipleser.example.com/status/…`). Claude bekommt dann das gespeicherte Video, ohne neuen Download, mit Text, Bildern, Titel, TikTok-Link und allen Tags. Die App ruft die Adresse nicht ab, sie liest nur die Nummer daraus. Ein gelöschtes Video wird darüber nicht neu geladen.
 
 Claude wählt den Modus selbst und kann ein Video im anderen Modus erneut auswerten.
 

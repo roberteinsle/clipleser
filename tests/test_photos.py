@@ -4,7 +4,7 @@ import zipfile
 
 import httpx2
 import pytest
-from conftest import ACCESS
+from conftest import ACCESS, PUBLIC_URL
 from PIL import Image
 from test_tools import call, images, texts  # noqa: F401
 
@@ -192,6 +192,10 @@ def test_archive(web, call, post):  # noqa: F811
 
     content = web.get(DETAIL + "/json", headers=ACCESS).json()
     assert (content["fotos"], content["dauer_sekunden"]) == (3, None)
+
+    again = call("video_lesen", url=PUBLIC_URL + DETAIL)
+    assert len(images(again)) == 3
+    assert "Hashtags: webdesign" in texts(again)
 
 
 def test_photo_download_needs_access_and_photos(web, call, post):  # noqa: F811

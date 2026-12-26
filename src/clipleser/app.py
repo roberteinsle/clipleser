@@ -60,7 +60,7 @@ def create_app(
             revocation_options=RevocationOptions(enabled=True),
         ),
     )
-    register_tools(server, library, client)
+    register_tools(server, library, client, settings.public_url)
 
     @server.custom_route("/health", methods=["GET"])
     async def health(_request: Request) -> Response:

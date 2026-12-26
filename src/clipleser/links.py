@@ -1,4 +1,7 @@
-"""Accepts TikTok links only, so nobody can make the app fetch other addresses."""
+"""Fetches TikTok links only, so nobody can make the app fetch other addresses.
+
+Links to the own archive are read, never fetched.
+"""
 
 import re
 from urllib.parse import urljoin, urlsplit
@@ -15,6 +18,23 @@ MAX_URL_LENGTH = 2000
 _VIDEO_PATH = re.compile(r"/(?:@[^/]*|share|v|embed)(?:/video)?/(\d{5,25})(?:\.html)?/?", re.ASCII)
 _PHOTO_PATH = re.compile(r"/@[^/]*/photo/(\d{5,25})/?", re.ASCII)
 _SHORT_PATH = re.compile(r"/t/\w+/?", re.ASCII)
+_ARCHIVE_PATH = re.compile(r"/status/(\d{5,25})/?", re.ASCII)
+
+
+def archive_video_id(url: str, public_url: str) -> str | None:
+    """Return the TikTok ID from a link to the own archive, None for any other link."""
+    try:
+        parts = urlsplit(url.strip())
+    except ValueError:
+        return None
+    if f"{parts.scheme}://{parts.netloc.lower()}" != public_url.lower():
+        return None
+    if match := _ARCHIVE_PATH.fullmatch(parts.path):
+        return match.group(1)
+    raise VideoError(
+        "Der Clipleser-Link führt nicht zu einem einzelnen Video. Klick das Video im Archiv an "
+        "und kopiere dann die Adresse."
+    )
 
 
 def check_host(url: str) -> tuple[str, str]:
