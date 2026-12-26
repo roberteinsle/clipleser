@@ -32,6 +32,7 @@ Unter `https://clipleser.example.com/status` liegen alle gelesenen Videos, bis d
 - automatische Tags aus Themen und Hashtags und eigene Tags zum Filtern und Sortieren
 - Originalvideo oder Originalfotos herunterladen, Text oder Transkript kopieren, Daten als JSON
 - TikTok-Link direkt einfügen, ohne Umweg über Claude
+- Adresse eines Videos kopieren und Claude geben: Es bekommt alles Gespeicherte samt Tags, ohne neuen Download
 
 ### Werkzeuge
 

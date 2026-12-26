@@ -4,6 +4,7 @@ import io
 import time
 
 import pytest
+from conftest import ACCESS, PUBLIC_URL
 from PIL import Image
 from test_oauth import sign_in
 
@@ -11,6 +12,7 @@ from clipleser import media, tools
 
 URL = "https://www.tiktok.com/@erika/video/7106594312292453675"
 ID = "7106594312292453675-sprache"
+ARCHIVE_URL = f"{PUBLIC_URL}/status/7106594312292453675"
 
 
 @pytest.fixture
@@ -74,6 +76,43 @@ def test_screen_mode_reuses_download(call, tmp_path):
 def test_second_call_is_answered_from_disk(call, tmp_path):
     assert call("video_lesen", url=URL) == call("video_lesen", url=URL)
     assert calls(tmp_path) == 1
+
+
+def test_archive_link_gives_everything_stored(web, call, tmp_path):
+    call("video_lesen", url=URL)
+    form = {"tag": "Landingpage"}
+    web.post(ARCHIVE_URL + "/tags", data=form, headers={**ACCESS, "origin": PUBLIC_URL})
+
+    result = call("video_lesen", url=ARCHIVE_URL + "?tag=Landingpage")
+
+    text = texts(result)
+    assert not result.get("isError"), text
+    assert f"video_id: {ID}" in text
+    assert "Titel: Ein Test" in text
+    assert "Eigene Tags: Landingpage" in text
+    assert "[0:01] Hallo Welt" in text
+    assert len(images(result)) == 2
+    assert calls(tmp_path) == 1
+
+
+def test_archive_link_does_not_bring_back_a_deleted_video(web, call, tmp_path):
+    call("video_lesen", url=URL)
+    web.post(ARCHIVE_URL + "/loeschen", headers={**ACCESS, "origin": PUBLIC_URL})
+
+    result = call("video_lesen", url=ARCHIVE_URL)
+
+    assert result["isError"]
+    assert "nicht im Archiv" in texts(result)
+    assert calls(tmp_path) == 1
+
+
+def test_archive_link_to_a_video_in_progress(call, monkeypatch, transcriber):
+    original = transcriber.transcribe
+    monkeypatch.setattr(transcriber, "transcribe", lambda *a: (time.sleep(1.5), original(*a)))
+    monkeypatch.setattr(tools, "WAIT_SECONDS", 0.2)
+    call("video_lesen", url=URL)
+
+    assert "läuft noch" in texts(call("video_lesen", url=ARCHIVE_URL))
 
 
 def test_language_is_passed_on(call, transcriber):

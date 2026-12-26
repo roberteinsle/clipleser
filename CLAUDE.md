@@ -26,7 +26,7 @@ uv run ruff format && uv run ruff check                 # Code-Stil
 | Datei in `src/clipleser/` | Aufgabe |
 |---|---|
 | `app.py` | setzt alles zusammen |
-| `links.py` | lässt nur TikTok zu, löst Kurzlinks auf |
+| `links.py` | lässt nur TikTok zu, löst Kurzlinks auf, erkennt Links zum eigenen Archiv |
 | `media.py` | yt-dlp, ffmpeg, Whisper |
 | `photos.py` | Fotos eines Foto-Beitrags finden und laden |
 | `library.py` | Reihenfolge der Auswertungen, Löschen |
