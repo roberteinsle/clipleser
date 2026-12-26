@@ -1,0 +1,5 @@
+# Alles darf gelesen werden, auch von KI-Diensten wie ChatGPT, Claude und Perplexity.
+User-agent: *
+Allow: /
+
+Sitemap: https://clipleser.einsle.com/sitemap.xml

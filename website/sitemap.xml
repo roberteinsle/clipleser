@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Nur Seiten, die in Suchmaschinen sollen. datenschutz.html und 404.html stehen auf noindex. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://clipleser.einsle.com/</loc>
+    <lastmod>2026-12-26</lastmod>
+  </url>
+</urlset>
