@@ -96,6 +96,8 @@ Die Weboberfläche liegt unter `/status` und damit hinter derselben Access-Anwen
 
 **Tags:** höchstens zwei Themen aus einer festen Liste, dazu bis zu fünf Hashtags ohne Füllwörter wie `#fyp`. Ein Thema zählt ab einem passenden Wort in der Beschreibung oder zwei im gesprochenen Text. Diese Tags werden nicht gespeichert, sondern beim Start berechnet: Eine bessere Wortliste gilt sofort für das ganze Archiv.
 
+**Abhaken:** Ein Knopf beim Video markiert es als erledigt, ein zweiter Klick nimmt das zurück. In der Liste stehen gelesene Videos als „Offen“ oder, leicht grün hinterlegt, als „Erledigt“. Der Haken gilt für das Video insgesamt, nicht je Projekt. Er liegt als `done.json` im Ordner des Videos.
+
 **Eigene Tags:** Je Video lassen sich eigene Tags ergänzen und unpassende entfernen. Beides steht in `tags.json` im Ordner des Videos und bleibt bei Updates erhalten.
 
 ## 7. Sicherheit
@@ -156,7 +158,7 @@ Keine neuen Kosten, solange die vorhandene VM genug RAM frei hat. Eine größere
 | Quellen | nur TikTok |
 | Anmeldung | OAuth in Clipleser selbst, claude.ai meldet sich darüber an |
 | Videoarten | gesprochene Tipps und Bildschirmaufnahmen |
-| Projekte je Video abhaken | am 26.12.2026 gebaut und am selben Tag wieder entfernt, der Ablauf passte nicht |
+| Projekte je Video abhaken | am 26.12.2026 gebaut und am selben Tag wieder entfernt, der Ablauf passte nicht. Stattdessen ein Haken je Video |
 
 ## 12. Geklärt
 

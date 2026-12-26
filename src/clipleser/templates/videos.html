@@ -1,7 +1,8 @@
 {% extends "base.html" %}
 {% block title %}{% if opened %}{{ current.title }} · {% endif %}Clipleser{% endblock %}
 {% macro badge(entry) %}
-{% if entry.state == "fertig" %}<span class="badge ok">Fertig</span>
+{% if entry.state == "fertig" and entry.done %}<span class="badge ok">✓ Erledigt</span>
+{% elif entry.state == "fertig" %}<span class="badge">Offen</span>
 {% elif entry.state == "läuft" %}<span class="badge run">Läuft · {{ entry.percent or 0 }} %</span>
 {% elif entry.state == "wartet" %}<span class="badge run">Wartet</span>
 {% else %}<span class="badge err">Fehler</span>
@@ -61,7 +62,7 @@
     <li class="group"><h3>{{ entry.topic }}</h3></li>
     {% endif %}
     <li>
-      <a class="entry" href="{{ link('/status/' ~ entry.id) }}"{% if current and entry.id == current.id %} aria-current="true"{% endif %}>
+      <a class="entry{% if entry.done %} done{% endif %}" href="{{ link('/status/' ~ entry.id) }}"{% if current and entry.id == current.id %} aria-current="true"{% endif %}>
         {% if entry.archived %}<img src="/status/{{ entry.id }}/vorschau" alt="" width="38" height="52" loading="lazy">{% else %}<span class="placeholder"></span>{% endif %}
         <span class="entry-text">
           <strong>{{ marked(entry.title) }}</strong>
@@ -102,6 +103,13 @@
     </div>
     {% if detail %}
     <div class="actions">
+      <form method="post" action="{{ link('/status/' ~ current.id ~ '/erledigt') }}" data-in-place>
+        {% if current.done %}
+        <button id="done" class="done" name="erledigt" value="nein" title="Haken wieder entfernen">✓ Erledigt</button>
+        {% else %}
+        <button id="done" name="erledigt" value="ja" title="Video ist verarbeitet">✓ Abhaken</button>
+        {% endif %}
+      </form>
       {% if detail.can_download %}<a class="button" href="/status/{{ current.id }}/video" download>Video laden</a>{% endif %}
       {% if detail.video.photos %}<a class="button" href="/status/{{ current.id }}/fotos" download>Fotos laden</a>{% endif %}
       <button type="button" data-copy="full-text">Text kopieren</button>

@@ -7,6 +7,7 @@ import json
 import logging
 import re
 import shutil
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -18,6 +19,8 @@ from clipleser.search import Index
 logger = logging.getLogger(__name__)
 
 TAGS_FILE = "tags.json"
+# Exists once the operator has ticked the video off.
+DONE_FILE = "done.json"
 
 _ID = re.compile(r"\d{5,25}", re.ASCII)
 _FRAME = re.compile(r"\d{3}\.webp", re.ASCII)
@@ -39,6 +42,7 @@ class Video:
     topics: list[str]
     hashtags: list[str]
     own_tags: list[str]
+    done: bool
     size: int
 
     @property
@@ -95,6 +99,7 @@ class Archive:
                 topics=[tag for tag in topics if tag.casefold() not in removed],
                 hashtags=[tag for tag in hashtags if tag.casefold() not in removed],
                 own_tags=changes["added"],
+                done=(folder / DONE_FILE).exists(),
                 size=sum(path.stat().st_size for path in folder.rglob("*") if path.is_file()),
             )
         except FileNotFoundError:
@@ -160,6 +165,15 @@ class Archive:
 
     def _save_tags(self, tiktok_id: str, changes: dict[str, list[str]]) -> None:
         media.write_json(self._folder / tiktok_id / TAGS_FILE, changes)
+        self.add(tiktok_id)
+
+    def set_done(self, tiktok_id: str, done: bool) -> None:
+        """Tick the video off, or take that back."""
+        path = self._folder / tiktok_id / DONE_FILE
+        if done:
+            media.write_json(path, {"since": time.time()})
+        else:
+            path.unlink(missing_ok=True)
         self.add(tiktok_id)
 
     def segments(self, tiktok_id: str) -> list[dict]:
