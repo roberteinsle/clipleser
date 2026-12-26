@@ -10,6 +10,7 @@
 {% macro tag_link(name, count) %}
 <a class="tag" href="{{ link(tag='' if name == tag else name, anzahl=50) }}"{% if name == tag %} aria-current="true"{% endif %}>{{ name }} <span>{{ count }}</span></a>
 {% endmacro %}
+{% macro marked(text) %}{% for part, hit in mark(text) %}{% if hit %}<mark>{{ part }}</mark>{% else %}{{ part }}{% endif %}{% endfor %}{% endmacro %}
 {% block content %}
 <main class="split{% if opened %} opened{% endif %}"{% if busy %} data-busy{% endif %}>
 <section class="side" aria-label="Archiv">
@@ -20,6 +21,12 @@
     <button class="primary">Lesen →</button>
   </form>
   {% if error %}<p class="error" id="url-error" role="alert">{{ error }}</p>{% endif %}
+  <form class="search" id="search" role="search" action="/status">
+    <label class="hidden" for="query">Archiv durchsuchen</label>
+    <input id="query" name="suche" type="search" autocomplete="off" enterkeyhint="search" maxlength="{{ max_query }}" placeholder="Archiv durchsuchen" value="{{ search }}">
+    {% if tag %}<input type="hidden" name="tag" value="{{ tag }}">{% endif %}
+    <button>Suchen</button>
+  </form>
   <div id="list">
   {% if tags %}
   <h2>Themen</h2>
@@ -36,7 +43,7 @@
   {% endif %}
   {% endif %}
   <div class="list-head">
-    <h2>{% if tag %}{{ tag }} · {{ total }}{% else %}Zuletzt gelesen{% endif %}</h2>
+    <h2 role="status">{% if search %}{{ total }} Treffer{% if tag %} in {{ tag }}{% endif %}{% elif tag %}{{ tag }} · {{ total }}{% else %}Zuletzt gelesen{% endif %}</h2>
     {% if total > 1 %}
     <nav class="sorts" aria-label="Sortierung">
       {% for key, label in sorts.items() %}
@@ -45,7 +52,8 @@
     </nav>
     {% endif %}
   </div>
-  {% if tag %}<p class="reset"><a href="{{ link(tag='', anzahl=50) }}">× Alle Videos zeigen</a></p>{% endif %}
+  {% if tag or search %}<p class="reset"><a href="{{ link(suche='', tag='', anzahl=50) }}">× Alle Videos zeigen</a></p>{% endif %}
+  {% if entries and not complete %}<p class="empty">Kein Video enthält alle Wörter. Diese passen teilweise:</p>{% endif %}
   {% if entries %}
   <ul class="entries">
     {% for entry in entries %}
@@ -56,16 +64,21 @@
       <a class="entry" href="{{ link('/status/' ~ entry.id) }}"{% if current and entry.id == current.id %} aria-current="true"{% endif %}>
         {% if entry.archived %}<img src="/status/{{ entry.id }}/vorschau" alt="" width="38" height="52" loading="lazy">{% else %}<span class="placeholder"></span>{% endif %}
         <span class="entry-text">
-          <strong>{{ entry.title }}</strong>
+          <strong>{{ marked(entry.title) }}</strong>
           <span class="meta">{% if entry.photos %}{{ entry.photos }} {{ "Foto" if entry.photos == 1 else "Fotos" }} · {% elif entry.duration %}{{ entry.duration | duration }} · {% endif %}{{ entry.time | ago }}</span>
-          {% if entry.tags %}<span class="meta">{{ entry.tags[:3] | join(" · ") }}</span>{% endif %}
+          {% if entry.tags %}<span class="meta">{% for name in entry_tags(entry) %}{{ " · " if not loop.first }}{{ marked(name) }}{% endfor %}</span>{% endif %}
         </span>
         {{ badge(entry) }}
       </a>
+      {% for snippet in snippets.get(entry.id, []) %}
+      <a class="snippet" href="{{ link('/status/' ~ entry.id) }}{% if snippet.segment is not none %}#text-{{ snippet.segment }}{% endif %}">{% if snippet.second is not none %}<span class="time">{{ snippet.second | timestamp }}</span>{% endif %}<span>{% for part, hit in snippet.parts %}{% if hit %}<mark>{{ part }}</mark>{% else %}{{ part }}{% endif %}{% endfor %}</span></a>
+      {% endfor %}
     </li>
     {% endfor %}
   </ul>
   {% if more %}<p><a class="button" href="{{ more }}">Weitere zeigen</a></p>{% endif %}
+  {% elif search %}
+  <p class="empty">Nichts gefunden für „{{ search }}“{% if tag %} mit dem Tag {{ tag }}{% endif %}.</p>
   {% elif tag %}
   <p class="empty">Kein Video mit diesem Tag.</p>
   {% else %}
@@ -78,7 +91,7 @@
   <p class="back"><a href="{{ link() }}">← Zurück</a></p>
   <div class="detail-head">
     <div>
-      <h2 class="video-title">{{ current.title }}</h2>
+      <h2 class="video-title">{{ marked(current.title) }}</h2>
       {% if detail %}
       {% if detail.video.photos %}
       <p class="meta caps">{{ detail.video.photos }} {{ "Foto" if detail.video.photos == 1 else "Fotos" }} · {{ detail.video.added | ago }}</p>
@@ -109,7 +122,7 @@
   </div>
   {% endif %}
   {% if detail %}
-  {% if detail.video.description %}<p class="description">{{ detail.video.description }}</p>{% endif %}
+  {% if detail.video.description %}<p class="description">{{ marked(detail.video.description) }}</p>{% endif %}
   <p class="source"><a href="{{ detail.video.url }}" rel="noreferrer" target="_blank">{% if detail.video.uploader %}@{{ detail.video.uploader }} {% endif %}bei TikTok ↗</a>{% if detail.video.published %}<span class="meta"> · veröffentlicht {{ detail.video.published | date }}</span>{% endif %}</p>
   {% if detail.video.tags %}
   <form class="tags" method="post" action="{{ link('/status/' ~ current.id ~ '/tags') }}">
@@ -139,7 +152,7 @@
   {% if detail.segments %}
   <ol class="transcript">
     {% for segment, frame in detail.segments %}
-    <li>{% if frame is none %}<span class="time">{{ segment.second | timestamp }}</span>{% else %}<a class="time" href="#bild-{{ frame }}" aria-label="Bild bei {{ segment.second | timestamp }} zeigen">{{ segment.second | timestamp }}</a>{% endif %}<span>{{ segment.text }}</span></li>
+    <li id="text-{{ loop.index0 }}">{% if frame is none %}<span class="time">{{ segment.second | timestamp }}</span>{% else %}<a class="time" href="#bild-{{ frame }}" aria-label="Bild bei {{ segment.second | timestamp }} zeigen">{{ segment.second | timestamp }}</a>{% endif %}<span>{{ marked(segment.text) }}</span></li>
     {% endfor %}
   </ol>
   {% else %}

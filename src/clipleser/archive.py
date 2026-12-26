@@ -13,6 +13,7 @@ from pathlib import Path
 from clipleser import media, tags
 from clipleser.errors import VideoError
 from clipleser.photos import stored_photos
+from clipleser.search import Index
 
 logger = logging.getLogger(__name__)
 
@@ -62,6 +63,7 @@ class Archive:
     def __init__(self, folder: Path) -> None:
         self._folder = folder
         self._videos: dict[str, Video] = {}
+        self.index = Index()
         for path in folder.glob("*"):
             if is_id(path.name):
                 self.add(path.name)
@@ -101,6 +103,14 @@ class Archive:
             logger.exception("%s is not readable and missing in the archive", tiktok_id)
             return
         self._videos[tiktok_id] = video
+        self.index.add(
+            tiktok_id,
+            video.title,
+            video.description,
+            video.uploader or "",
+            video.tags,
+            transcript["segments"],
+        )
 
     def get(self, tiktok_id: str) -> Video | None:
         return self._videos.get(tiktok_id)
@@ -110,6 +120,7 @@ class Archive:
 
     def delete(self, tiktok_id: str) -> None:
         self._videos.pop(tiktok_id, None)
+        self.index.remove(tiktok_id)
         shutil.rmtree(self._folder / tiktok_id, ignore_errors=True)
 
     def _tag_changes(self, tiktok_id: str) -> dict[str, list[str]]:

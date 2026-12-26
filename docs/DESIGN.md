@@ -24,7 +24,7 @@ So sieht die Weboberfläche von Clipleser aus. Die Werte stehen als CSS-Variable
 | `accent-text` | `#3A63BE` | Blau als Schrift |
 | `accent-soft` | `#F4F7FF` | Hintergrund des gewählten Eintrags |
 | `ok` / `ok-bg` | `#1D6B39` / `#E8F5EC` | Status „Fertig“ |
-| `run` / `run-bg` | `#2B54A8` / `#E6EEFF` | Status „Läuft“ und „Wartet“ |
+| `run` / `run-bg` | `#2B54A8` / `#E6EEFF` | Status „Läuft“ und „Wartet“, `run-bg` auch hinter gefundenen Wörtern der Suche |
 | `err` / `err-bg` | `#A8261B` / `#FDECEC` | Status „Fehler“, Löschen |
 | `live` | `#1D9B4F` | Punkt „MCP verbunden“, nie als Text |
 

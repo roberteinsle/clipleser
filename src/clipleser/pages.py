@@ -29,11 +29,13 @@ from clipleser.errors import VideoError
 from clipleser.library import Library, parse_video_id
 from clipleser.links import resolve_video_id
 from clipleser.oauth import OAuthProvider
+from clipleser.search import MAX_QUERY_CHARS, Result
 from clipleser.tags import TOPICS
 from clipleser.web import STATUS_PATH, is_same_origin
 
 PAGE_SIZE = 50
 MAX_TAGS = 10
+BEST = "treffer"
 SORTS = {"neueste": "Neueste", "aelteste": "Älteste", "thema": "Thema"}
 NO_TOPIC = "Ohne Thema"
 FRAME_PARTS = ("id", "mode", "name")
@@ -184,19 +186,39 @@ def register_pages(
     ) -> Response:
         query = request.query_params
         tag = query.get("tag", "")
+        search = " ".join(query.get("suche", "").split())[:MAX_QUERY_CHARS]
+        # A search shows its best results first, everything else the newest videos.
+        sorts = {BEST: "Beste", **SORTS} if search else SORTS
         order = query.get("sortierung", "")
-        order = order if order in SORTS else "neueste"
+        order = order if order in sorts else next(iter(sorts))
         limit = query.get("anzahl", "")
         limit = int(limit) if re.fullmatch(r"[1-9]\d{0,5}", limit, re.ASCII) else PAGE_SIZE
 
         def link(path: str = STATUS_PATH, **changes: object) -> str:
-            wanted = {"tag": tag, "sortierung": order, "anzahl": limit, **changes}
-            defaults = {"tag": "", "sortierung": "neueste", "anzahl": PAGE_SIZE}
+            wanted = {
+                "suche": search,
+                "tag": tag,
+                "sortierung": order,
+                "anzahl": limit,
+                **changes,
+            }
+            defaults = {
+                "suche": "",
+                "tag": "",
+                "sortierung": BEST if wanted["suche"] else "neueste",
+                "anzahl": PAGE_SIZE,
+            }
+            if wanted["sortierung"] == BEST:
+                wanted["sortierung"] = defaults["sortierung"]
             values = {k: v for k, v in wanted.items() if v != defaults[k]}
             return f"{path}?{urlencode(values)}" if values else path
 
         everything = entries(library)
-        listed = sort([e for e in everything if not tag or tag in e.tags], order)
+        result = library.archive.index.search(search) if search else Result()
+        found = [e for e in everything if e.id in result.scores] if search else everything
+        listed = sort([e for e in found if not tag or tag in e.tags], order)
+        if order == BEST:
+            listed.sort(key=lambda entry: -result.scores[entry.id])
         by_id = {entry.id: entry for entry in everything}
         if selected and selected not in by_id:
             return not_found()
@@ -215,20 +237,38 @@ def register_pages(
                 "transcript": "\n".join(s["text"] for s in segments),
                 "can_download": library.archive.file(current.id, "video.mp4") is not None,
             }
-        tags = count_tags(everything)
+
+        def entry_tags(entry: Entry) -> list[str]:
+            """Room is for three, so those that were searched for come first."""
+            return sorted(
+                entry.tags, key=lambda name: not any(hit for _, hit in result.mark(name))
+            )[:3]
+
+        tags = count_tags(found)
+        shown = listed[:limit]
         return show(
             "videos.html",
             status,
             section="videos",
-            entries=listed[:limit],
+            entries=shown,
+            search=search,
+            max_query=MAX_QUERY_CHARS,
+            complete=result.complete,
+            mark=result.mark,
+            entry_tags=entry_tags,
+            snippets={e.id: library.archive.index.snippets(e.id, result) for e in shown}
+            if search
+            else {},
             total=len(listed),
             more=link(anzahl=limit + PAGE_SIZE) if len(listed) > limit else None,
             tags=tags[:MAX_TAGS],
-            suggestions=sorted({*TOPICS, *(name for name, _ in tags)}, key=str.casefold),
+            suggestions=sorted(
+                {*TOPICS, *(name for entry in everything for name in entry.tags)}, key=str.casefold
+            ),
             other_tags=sorted(tags[MAX_TAGS:], key=lambda item: item[0].casefold()),
             tag=tag,
             order=order,
-            sorts=SORTS,
+            sorts=sorts,
             link=link,
             current=current,
             opened=selected is not None,

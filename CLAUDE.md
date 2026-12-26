@@ -10,7 +10,7 @@ Die gemeinsamen Standards oben gelten, soweit sie nicht Laravel, PHP oder Postgr
 
 - Sichtbarkeit: öffentlich, Lizenz AGPL-3.0
 - Der Etappenstand steht im `README.md`.
-- Nach Etappe 5 ist Schluss. Neue Wünsche werden ein Issue mit Label `idee`, kein Code.
+- Nach Etappe 6 ist Schluss. Neue Wünsche werden ein Issue mit Label `idee`, kein Code.
 
 ## Befehle
 
@@ -31,6 +31,7 @@ uv run ruff format && uv run ruff check                 # Code-Stil
 | `photos.py` | Fotos eines Foto-Beitrags finden und laden |
 | `library.py` | Reihenfolge der Auswertungen, Löschen |
 | `archive.py` | Verzeichnis der fertigen Videos, aus den Ordnern in `/data/videos` gelesen |
+| `search.py` | Suche über das Archiv, Wortindex im Speicher |
 | `history.py` | wartende, laufende und fehlgeschlagene Videos |
 | `tags.py` | Titel, Themen und Hashtags aus Wortlisten |
 | `tools.py` | die drei MCP-Werkzeuge und der Text für Claude |
