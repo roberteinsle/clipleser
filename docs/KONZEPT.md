@@ -98,7 +98,7 @@ Die Weboberfläche liegt unter `/status` und damit hinter derselben Access-Anwen
 
 **Eigene Tags:** Je Video lassen sich eigene Tags ergänzen und unpassende entfernen. Beides steht in `tags.json` im Ordner des Videos und bleibt bei Updates erhalten.
 
-**Projekte:** Jedes Video hat je Projekt einen Stand: offen, umgesetzt oder nicht nötig. Ohne Angabe gilt offen, auch bei neuen Projekten und Videos. Die Liste nennt je Video die offenen Projekte. Beim Video selbst sind die Projekte zugeklappt, der Browser merkt sich, wenn du sie aufklappst. Die Projekte stehen in `/data/projects.json`, der Stand in `projects.json` im Ordner des Videos. Er hängt an der Nummer des Projekts, nicht am Namen, und übersteht deshalb das Umbenennen. Claude bekommt ihn nicht.
+**Projekte:** Jedes Video hat je Projekt einen Stand: offen (noch nicht entschieden), Todo (soll umgesetzt werden), umgesetzt oder nicht nötig. Ohne Angabe gilt offen, auch bei neuen Projekten und Videos. Die Liste nennt je Video die Projekte mit Todo und die Zahl der offenen, ohne Todo die offenen Projekte. Beim Video selbst sind die Projekte zugeklappt, der Browser merkt sich, wenn du sie aufklappst. Die Projekte stehen in `/data/projects.json`, der Stand in `projects.json` im Ordner des Videos. Er hängt an der Nummer des Projekts, nicht am Namen, und übersteht deshalb das Umbenennen. Claude bekommt ihn nicht.
 
 ## 7. Sicherheit
 
@@ -132,7 +132,7 @@ Die Weboberfläche liegt unter `/status` und damit hinter derselben Access-Anwen
 | 4 | Archiv und neue Oberfläche, am 25.12.2026 nachträglich beschlossen | Videos bleiben, sind nach Themen filterbar und herunterladbar |
 | 5 | Foto-Beiträge, am 26.12.2026 nachträglich beschlossen | alle Fotos eines Beitrags kommen lesbar bei Claude an |
 | 6 | Suche im Archiv, am 26.12.2026 nachträglich beschlossen | Wörter aus Beschreibung und gesprochenem Text führen zum Video |
-| 7 | Projekte, am 26.12.2026 nachträglich beschlossen | bei jedem Video ist zu sehen, in welchen Projekten es umgesetzt, offen oder nicht nötig ist |
+| 7 | Projekte, am 26.12.2026 nachträglich beschlossen | bei jedem Video ist zu sehen, in welchen Projekten es offen, Todo, umgesetzt oder nicht nötig ist |
 
 Nach Etappe 7 ist Schluss. Weitere Wünsche kommen als Issue mit Label `idee` ins Repo.
 

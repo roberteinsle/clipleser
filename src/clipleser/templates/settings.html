@@ -4,7 +4,7 @@
 <main class="page">
   <h1>Einstellungen</h1>
   <h2>Projekte</h2>
-  <p class="description">Bei jedem Video hältst du fest, ob du es in diesen Projekten umgesetzt hast oder ob es dort nicht nötig ist.</p>
+  <p class="description">Bei jedem Video hältst du je Projekt fest, ob es offen, Todo, umgesetzt oder nicht nötig ist.</p>
   <form class="reader" method="post" action="/status/einstellungen/projekte">
     <label class="hidden" for="new-project">Neues Projekt</label>
     <input id="new-project" name="name" type="text" autocomplete="off" maxlength="{{ max_name }}" required placeholder="Neues Projekt" value="{{ name }}"{% if error %} aria-describedby="project-error"{% endif %}>

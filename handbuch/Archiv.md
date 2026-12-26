@@ -32,13 +32,14 @@ Leg deine Projekte unter **Einstellungen** an. Danach hat jedes Video im Archiv 
 
 | Stand | Bedeutung |
 |---|---|
-| **Offen** | noch nicht entschieden oder noch nicht umgesetzt, gilt am Anfang für jedes Video |
+| **Offen** | noch nicht entschieden, gilt am Anfang für jedes Video |
+| **Todo** | du willst das Video in diesem Projekt umsetzen |
 | **Umgesetzt** | du hast das Video in diesem Projekt umgesetzt |
 | **Nicht nötig** | das Video bringt diesem Projekt nichts |
 
-Beim Video klappst du die Projekte mit dem kleinen Pfeil auf und zu. Der Browser merkt sich das für alle Videos. Auch zugeklappt steht daneben, wie viele Projekte offen, umgesetzt oder nicht nötig sind.
+Beim Video klappst du die Projekte mit dem kleinen Pfeil auf und zu. Der Browser merkt sich das für alle Videos. Auch zugeklappt steht daneben, wie viele Projekte offen, Todo, umgesetzt oder nicht nötig sind.
 
-Ein Klick auf einen Stand speichert sofort. In der Liste steht unter jedem Video, für welche Projekte es noch offen ist. Ist nichts mehr offen, steht dort, wo du es umgesetzt hast.
+Ein Klick auf einen Stand speichert sofort. In der Liste steht unter jedem Video, wo du es noch umsetzen willst und wie viele Projekte offen sind. Ohne Todo stehen dort die offenen Projekte, und ist nichts mehr zu tun, wo du es umgesetzt hast.
 
 Möglich sind 20 Projekte mit Namen bis 40 Zeichen. Beim Umbenennen bleibt der Stand erhalten, beim Löschen eines Projekts geht er bei allen Videos verloren.
 

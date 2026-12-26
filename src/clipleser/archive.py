@@ -40,7 +40,7 @@ class Video:
     topics: list[str]
     hashtags: list[str]
     own_tags: list[str]
-    # Project ID to "umgesetzt" or "unnoetig". A project that is missing here is still open.
+    # Project ID to its state, see projects.py. A project that is missing here is still open.
     marks: dict[str, str]
     size: int
 

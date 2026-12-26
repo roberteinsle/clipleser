@@ -912,6 +912,11 @@ dialog .actions {
   font-weight: 600;
 }
 
+.choice button.todo[aria-pressed="true"] {
+  background: var(--color-run-bg);
+  color: var(--color-run);
+}
+
 .choice button.umgesetzt[aria-pressed="true"] {
   background: var(--color-ok-bg);
   color: var(--color-ok);
@@ -1071,7 +1076,7 @@ dialog .actions {
   }
 
   .choice button {
-    flex: 1;
+    flex: auto;
     padding: 0 4px;
     letter-spacing: 0;
   }
