@@ -58,40 +58,43 @@
 
 <main id="inhalt">
 <section class="hero">
-  <div>
+  <div class="stage">
     <h1>TikTok-Videos, <em>lesbar</em> für Claude.</h1>
-    <p class="lead">Claude kann kein Video ansehen. Mit Clipleser schickst du einfach den Link, und Claude bekommt Beschreibung, gesprochenen Text und Bilder, jeweils mit Zeitangabe.</p>
-    <p class="actions">
-      <a class="button" href="https://github.com/roberteinsle/clipleser/wiki/Installation">Clipleser installieren</a>
-    </p>
-    <p class="meta">Freie Software · Läuft auf deinem Server · Ohne API-Schlüssel</p>
+    <div>
+      <p class="lead">Claude kann kein Video ansehen. Mit Clipleser schickst du einfach den Link, und Claude bekommt Beschreibung, gesprochenen Text und Bilder, jeweils mit Zeitangabe.</p>
+      <p class="actions">
+        <a class="button" href="https://github.com/roberteinsle/clipleser/wiki/Installation">Clipleser installieren</a>
+      </p>
+    </div>
   </div>
 
-  <figure class="demo">
-    <figcaption>Beispiel mit einem erfundenen Video</figcaption>
+  <div class="demo" role="group" aria-label="Beispiel mit einem erfundenen Video">
     <div class="card ask">
       <h2>Du schreibst</h2>
       <p>Welche Maße brauche ich für das Vogelhaus?</p>
       <p class="link">https://vm.tiktok.com/…</p>
     </div>
-    <div class="card">
-      <h2>Clipleser liefert</h2>
-      <ul class="frames">
-        <li><img src="bilder/beispiel-1.webp" alt="Ein Brett mit Schnittlinie, Einblendung: 20 cm" width="270" height="480"><span class="time">00:08</span></li>
-        <li><img src="bilder/beispiel-2.webp" alt="Vorderseite mit Einflugloch, Einblendung: 32 mm" width="270" height="480"><span class="time">00:28</span></li>
-        <li><img src="bilder/beispiel-3.webp" alt="Das Dach wird aufgesetzt" width="270" height="480"><span class="time">00:36</span></li>
-        <li><img src="bilder/beispiel-4.webp" alt="Das fertige Vogelhaus hängt am Baum" width="270" height="480"><span class="time">00:44</span></li>
-      </ul>
-      <ol class="lines">
-        <li><span class="time">00:06</span><span>Zuerst sägst du das Holz auf zwanzig Zentimeter zu.</span></li>
-        <li><span class="time">00:20</span><span>Das Einflugloch hat zweiunddreißig Millimeter.</span></li>
-      </ol>
+    <div class="video">
+        <p class="frame"><img src="bilder/beispiel-1.webp" alt="Ein Brett mit Schnittlinie, Einblendung: 20 cm" width="720" height="1280"><span class="time">00:08</span></p>
+        <p class="frame"><img src="bilder/beispiel-2.webp" alt="Vorderseite mit Einflugloch, Einblendung: 32 mm" width="720" height="1280"><span class="time">00:28</span></p>
+        <p class="frame"><img src="bilder/beispiel-3.webp" alt="Das Dach wird aufgesetzt" width="720" height="1280"><span class="time">00:36</span></p>
+        <p class="frame"><img src="bilder/beispiel-4.webp" alt="Das fertige Vogelhaus hängt am Baum" width="720" height="1280"><span class="time">00:44</span></p>
     </div>
-    <div class="card">
+    <fieldset class="card lines">
+      <legend>Clipleser liefert</legend>
+        <label><input type="radio" name="stelle" id="stelle-1"><span class="time">00:06</span><span>Zuerst sägst du das Holz auf zwanzig Zentimeter zu.</span></label>
+        <label><input type="radio" name="stelle" id="stelle-2" checked><span class="time">00:20</span><span>Das Einflugloch hat zweiunddreißig Millimeter.</span></label>
+        <label><input type="radio" name="stelle" id="stelle-3"><span class="time">00:34</span><span>Jetzt kommt das Dach drauf.</span></label>
+        <label><input type="radio" name="stelle" id="stelle-4"><span class="time">00:42</span><span>Fertig, ab damit an den Baum.</span></label>
+    </fieldset>
+    <div class="card answer">
       <h2>Claude antwortet</h2>
       <p>Die Bretter sind 20 cm lang (0:06), das Einflugloch misst 32 mm (0:20). Beides steht auch als Einblendung im Bild.</p>
     </div>
-  </figure>
+  </div>
+
+  <p class="meta">Freie Software · Läuft auf deinem Server · Ohne API-Schlüssel</p>
+  <p class="meta">Erfundenes Video. Wähle eine Zeile, das Bild springt mit.</p>
 </section>
 
 <section id="ablauf">

@@ -55,6 +55,10 @@ Selbst gehostet aus den `@fontsource`-Paketen in `static/fonts/`, Lizenz OFL.
 - Keine Animation außer 150 ms für Hover und Fokus.
 - Unter 900 px eine Spalte: erst Link-Eingabe und Liste, ein Tipp öffnet das Video als eigene Seite mit „← Zurück“. Buttons mindestens 44 px hoch.
 
+## Projektseite
+
+Der Hero in `website/` ist ein Kachelraster (Bento): links eine Fläche in `ink` mit der Überschrift in `bg`, dem Akzentwort in `accent` (auf Schwarz lesbar) und einem weißen Haupt-Button, rechts das Beispiel als Kacheln. 12 px Abstand, Radius 8 px. Eine gewählte Textzeile wechselt das Bild, ohne Skript und ohne Autoplay.
+
 ## Abnahme
 
 - Alle Farben aus den Tokens. Ausnahmen, weil dort keine CSS-Variablen gehen: `theme-color` und `logo.svg`.
