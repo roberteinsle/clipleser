@@ -109,11 +109,17 @@ class Library:
 
     async def large_frame(self, video_id: str, second: float, max_bytes: int) -> bytes:
         info, _, _ = self.read(video_id)
+        folder = self.folder(parse_video_id(video_id)[0])
+        if count := info.get("photos"):
+            if second not in range(1, count + 1):
+                raise VideoError(f"Der Beitrag hat die Fotos 1 bis {count}.")
+            return await asyncio.to_thread(
+                media.extract_large_photo, folder, int(second), max_bytes
+            )
         if not 0 <= second <= info["duration"]:
             raise VideoError(f"Das Video dauert nur {info['duration']:.0f} Sekunden.")
         # The very last instant has no frame of its own.
         second = min(second, max(0.0, info["duration"] - 0.2))
-        folder = self.folder(parse_video_id(video_id)[0])
         return await asyncio.to_thread(media.extract_large_frame, folder, second, max_bytes)
 
     def delete(self, tiktok_id: str) -> None:
@@ -178,7 +184,7 @@ class Library:
         """Add images that a video from an older version does not have yet."""
         folder = self.folder(tiktok_id)
         video = self.archive.get(tiktok_id)
-        if video is None or not (folder / "video.mp4").exists():
+        if video is None or not (video.photos or (folder / "video.mp4").exists()):
             return
         try:
             media.extract_thumbnail(folder)

@@ -37,7 +37,7 @@ Pull Requests lösen nie ein Deployment aus und bekommen die Secrets nicht. Ein 
 
 `https://clipleser.example.com/status` zeigt alle gelesenen Videos. Sie bleiben, bis du sie dort löschst.
 
-- **Ablage:** je Video ein Ordner in `/data/videos` mit Originalvideo, Vorschaubild, Bildern und Text. Eine Datenbank gibt es nicht.
+- **Ablage:** je Video ein Ordner in `/data/videos` mit Originalvideo oder Originalfotos, Vorschaubild, Bildern und Text. Eine Datenbank gibt es nicht.
 - **Platz:** Kurze Videos brauchen meist unter 20 MB. Belegter und freier Speicher stehen unter „Einstellungen“. Sind auf dem Server weniger als 5 GB frei, lehnt Clipleser neue Videos ab.
 - **Backup:** Das Volume `clipleser-data` sichern, wenn dir das Archiv wichtig ist. Nötig ist nur `/data/videos`; `/data/models` lädt sich neu, und `/data/oauth.json` enthält die Zugänge. Wird das Volume gelöscht, ist das Archiv weg.
 - **Ältere Videos:** Nach einem Update ergänzt Clipleser fehlende Vorschaubilder im Hintergrund.

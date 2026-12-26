@@ -17,8 +17,9 @@ Claude kann kein Video ansehen. Clipleser ist ein MCP-Server, der das übernimmt
 
 ## So funktioniert's
 
-1. Du schickst Claude einen TikTok-Link, in claude.ai oder in Claude Code. Kurzlinks von `vm.tiktok.com` gehen auch.
+1. Du schickst Claude einen TikTok-Link, in claude.ai oder in Claude Code. Kurzlinks von `vm.tiktok.com` und Foto-Beiträge gehen auch.
 2. Clipleser lädt das Video, schreibt den Ton mit und entnimmt bis zu 40 Bilder, gleichmäßig über das Video verteilt. Fast gleiche Bilder fallen weg.
+   Bei Foto-Beiträgen bleiben alle Fotos in ihrer Reihenfolge erhalten. Der Ton wird dort nicht ausgewertet, weil es meist nur Musik ist.
 3. Claude bekommt den Text und die ersten Bilder und holt weitere nach, wenn es sie braucht.
 
 Dauert eine Auswertung länger als etwa eine Minute, meldet Clipleser das, und Claude holt das Ergebnis danach ab.
@@ -29,7 +30,7 @@ Unter `https://clipleser.example.com/status` liegen alle gelesenen Videos, bis d
 
 - Vorschaubild, Beschreibung, Bilder und gesprochener Text mit Zeitangabe
 - automatische Tags aus Themen und Hashtags und eigene Tags zum Filtern und Sortieren
-- Originalvideo herunterladen, Text oder Transkript kopieren, Daten als JSON
+- Originalvideo oder Originalfotos herunterladen, Text oder Transkript kopieren, Daten als JSON
 - TikTok-Link direkt einfügen, ohne Umweg über Claude
 
 ### Werkzeuge
@@ -51,7 +52,7 @@ Claude wählt den Modus selbst.
 
 ### Grenzen
 
-- Nur TikTok-Videos, keine Foto-Beiträge und keine anderen Plattformen
+- Nur TikTok, keine anderen Plattformen
 - Höchstens 15 Minuten und 300 MB je Video, Videos werden nacheinander verarbeitet
 - Fachbegriffe kann die Spracherkennung falsch verstehen. Das größere Modell `medium` ist genauer, braucht aber mehr Zeit und RAM.
 - Für einen einzelnen Betreiber gedacht, eine Benutzerverwaltung gibt es nicht
@@ -98,7 +99,8 @@ Danach genügt eine Nachricht wie „Fass mir dieses Video zusammen“ mit dem L
 | 1 | OAuth, beide Modi, Deployment | fertig am 24.12.2026 |
 | 2 | Verbindung mit claude.ai und Claude Code, 5 Videos geprüft | bestanden am 24.12.2026 |
 | 3 | Statusseite | fertig am 24.12.2026 |
-| 4 | Archiv und neue Oberfläche | fertig am 25.12.2026, damit ist Schluss |
+| 4 | Archiv und neue Oberfläche | fertig am 25.12.2026 |
+| 5 | Foto-Beiträge | fertig am 26.12.2026, damit ist Schluss |
 
 Clipleser bleibt bewusst klein. Ziel, Entscheidungen und Grenzen stehen im [Konzept](docs/KONZEPT.md).
 

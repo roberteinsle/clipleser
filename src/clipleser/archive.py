@@ -12,6 +12,7 @@ from pathlib import Path
 
 from clipleser import media, tags
 from clipleser.errors import VideoError
+from clipleser.photos import stored_photos
 
 logger = logging.getLogger(__name__)
 
@@ -30,6 +31,8 @@ class Video:
     url: str
     published: float | None
     duration: float
+    # Number of photos, 0 for a video.
+    photos: int
     added: float
     language: str | None
     topics: list[str]
@@ -83,6 +86,7 @@ class Archive:
                 url=info["url"] or f"https://www.tiktok.com/@_/video/{tiktok_id}",
                 published=info.get("timestamp"),
                 duration=info["duration"],
+                photos=info.get("photos", 0),
                 # Videos from before the archive have no date of their own.
                 added=info.get("added") or (folder / "info.json").stat().st_mtime,
                 language=transcript["language"],
@@ -157,6 +161,10 @@ class Archive:
             if path.exists():
                 return mode, _read(path)
         return "sprache", []
+
+    def photos(self, tiktok_id: str) -> list[Path]:
+        """The original photos of a photo post."""
+        return stored_photos(self._folder / tiktok_id) if tiktok_id in self._videos else []
 
     def frame_file(self, tiktok_id: str, mode: str, name: str) -> Path | None:
         if tiktok_id not in self._videos or mode not in media.MODES or not _FRAME.fullmatch(name):

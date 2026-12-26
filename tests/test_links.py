@@ -93,7 +93,7 @@ def test_stops_redirect_loop():
     assert len(requested) == 6
 
 
-def test_explains_photo_posts():
+def test_accepts_photo_posts():
     result, _ = resolve("https://www.tiktok.com/@a/photo/7106594312292453675")
 
-    assert "Foto" in str(result)
+    assert result == "7106594312292453675"
