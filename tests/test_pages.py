@@ -14,6 +14,7 @@ from clipleser import history, media, render
 from clipleser.app import create_app
 from clipleser.history import History
 from clipleser.library import Library
+from clipleser.pages import Entry, page_numbers, paginate
 
 TIKTOK_ID = "7106594312292453675"
 DETAIL = f"/status/{TIKTOK_ID}"
@@ -191,8 +192,6 @@ def test_filter_and_sort(open_web, settings):
     assert titles("sortierung=thema") == ["Brot", "Hund", "Schönen"]
     assert titles("tag=Tiere") == ["Hund"]
     assert titles("tag=dackel") == ["Hund"]
-    assert titles("anzahl=1") == ["Schönen"]
-    assert "Weitere zeigen" in page(web, "/status?anzahl=1")
     assert "Kein Video mit diesem Tag" in page(web, "/status?tag=<script>")
     assert "<script>" not in page(web, "/status?tag=<script>").replace("<script src", "")
 
@@ -499,6 +498,78 @@ def test_tick_off(open_web, settings):
     set_done(web, "nein")
     assert "✓ Erledigt" not in page(web, DETAIL)
     assert web.get(f"{DETAIL}/json", headers=ACCESS).json()["erledigt"] is False
+
+
+def listed(web, query=""):
+    text = page(web, f"/status{query}")
+    return re.findall(r'class="entry[^"]*" href="/status/(\d+)', text), text
+
+
+def test_pages_have_ten_finished_videos_and_every_open_one(open_web, settings):
+    finished = [str(20000 + number) for number in range(25)]
+    for age, post_id in enumerate(finished):
+        path = store(settings, post_id, "Hund #dackel", added=1000 - age)
+        (path / "done.json").write_text("{}")
+    store(settings, "11111", "Alt und offen #dackel", added=1)
+    store(settings, "11112", "Neu und offen #dackel", added=2000)
+    web = open_web()
+
+    first, text = listed(web)
+    assert first == ["11112", *finished[:10], "11111"]
+    assert 'href="/status?seite=2#videos"' in text
+    assert 'href="/status#videos" aria-label="Seite 1" aria-current="page"' in text
+    assert listed(web, "?seite=2")[0] == ["11112", *finished[10:20], "11111"]
+    last, text = listed(web, "?seite=3")
+    assert last == ["11112", *finished[20:], "11111"]
+    # Opening a video keeps the page, another order or tag starts again.
+    assert f'href="/status/{finished[20]}?seite=3"' in text
+    assert 'href="/status?sortierung=thema"' in text
+    assert 'href="/status?tag=dackel"' in text
+    # Filter, search and order keep the same rule.
+    for query in ("?tag=dackel", "?suche=dackel", "?sortierung=aelteste"):
+        found, text = listed(web, query)
+        assert len(found) == 12
+        assert {"11111", "11112"} <= set(found)
+        assert f"{query}&amp;seite=2#videos" in text
+
+    assert listed(web, "?seite=99")[0] == last
+    for wrong in ("0", "-1", "x", "²", "9999999"):
+        assert listed(web, f"?seite={wrong}")[0] == first
+
+    # Ticking off the old one moves it to its place among the finished ones.
+    set_done(web, "ja", path="/status/11111")
+    assert "11111" not in listed(web)[0]
+    assert "11111" in listed(web, "?seite=3")[0]
+
+
+def test_few_videos_need_no_pages(open_web, settings):
+    for number in range(12):
+        store(settings, str(20000 + number))
+    found, text = listed(open_web())
+    assert len(found) == 12
+    assert 'class="pages"' not in text
+
+
+def test_failed_videos_stay_in_sight():
+    failed = Entry("11111", "Fehler", 1.0, state=history.FAILED, done=True)
+    finished = [Entry(str(20000 + n), "Fertig", 2.0, done=True) for n in range(11)]
+    assert paginate([*finished, failed], 2) == ([finished[10], failed], 2, 2)
+    assert paginate([], 1) == ([], 1, 1)
+
+
+@pytest.mark.parametrize(
+    ("number", "count", "numbers"),
+    [
+        (1, 2, [1, 2]),
+        (1, 9, [1, 2, None, 9]),
+        (3, 5, [1, 2, 3, 4, 5]),
+        (4, 9, [1, 2, 3, 4, 5, None, 9]),
+        (5, 9, [1, None, 4, 5, 6, None, 9]),
+        (9, 9, [1, None, 8, 9]),
+    ],
+)
+def test_page_numbers(number, count, numbers):
+    assert page_numbers(number, count) == numbers
 
 
 def test_tick_off_is_protected(open_web, settings):

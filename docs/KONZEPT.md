@@ -79,7 +79,7 @@ Ein Container, keine Datenbank, keine Warteschlange als eigener Dienst. Videos w
 
 Die Weboberfläche liegt unter `/status` und damit hinter derselben Access-Anwendung wie bisher. Aussehen: `docs/DESIGN.md`.
 
-- **Videos:** Link einfügen und lesen, Liste mit Vorschaubild, Titel, Tags und Status. Filtern nach Tag, sortieren nach Datum oder Thema.
+- **Videos:** Link einfügen und lesen, Liste mit Vorschaubild, Titel, Tags und Status. Filtern nach Tag, sortieren nach Datum oder Thema. Jede Seite zeigt alle offenen und 10 erledigte Videos.
 - **Ein Video:** Beschreibung, Bilder, gesprochener Text mit Zeitangabe. Originalvideo herunterladen, alles oder nur das Transkript kopieren, Daten als JSON, löschen.
 - **Ein Foto-Beitrag:** wie ein Video, aber mit Fotos statt Bildern und ohne gesprochenen Text. Die Originalfotos gibt es als ZIP-Datei.
 - **Zugänge:** verbundene Programme sehen und trennen.
