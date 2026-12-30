@@ -2,18 +2,22 @@
 
 ## Beim Lesen
 
+`…` steht für TikTok, Facebook, Instagram oder YouTube.
+
 | Meldung | Was hilft |
 |---|---|
-| „TikTok hat den Download abgelehnt“ | Noch einmal versuchen. Hilft das nicht, den Container neu starten, das aktualisiert yt-dlp. |
-| „TikTok meldet: Video nicht verfügbar“ | Meist ist das Video gelöscht oder in deinem Land gesperrt. Prüf den Link im Browser ohne Anmeldung. |
-| „TikTok zeigt dieses Video nur angemeldeten Nutzern“ | Daran lässt sich nichts ändern, Clipleser meldet sich nicht bei TikTok an. |
-| „TikTok blockiert den Server für dieses Video“ | Andere Videos probieren. Sind alle betroffen, sperrt TikTok die Adresse deines Servers. |
-| „Erlaubt sind nur https-Links von TikTok“ | Den Link aus der TikTok-App über „Teilen → Link kopieren“ nehmen. |
-| „Das Video ist länger als 15 Minuten“ oder „größer als 300 MB“ | Das sind feste Grenzen. |
+| „… hat den Download abgelehnt“ | Noch einmal versuchen. Hilft das nicht, den Container neu starten, das aktualisiert yt-dlp. |
+| „… meldet: Video nicht verfügbar“ | Meist ist das Video gelöscht oder in deinem Land gesperrt. Prüf den Link im Browser ohne Anmeldung. |
+| „… zeigt dieses Video nur angemeldeten Nutzern“ | Daran lässt sich nichts ändern, Clipleser meldet sich auf keiner Plattform an. |
+| „… blockiert den Server für dieses Video“ | Andere Videos probieren. Sind alle betroffen, sperrt die Plattform die Adresse deines Servers. |
+| „… hält den Server für einen Bot“ | Kommt vor allem bei YouTube vor. Später noch einmal versuchen. Bleibt es dabei, sperrt die Plattform die Adresse deines Servers. |
+| „… verlangt für diesen Link eine Anmeldung“ | Das Video im Browser öffnen und die Adresse von dort kopieren. |
+| „Erlaubt sind nur https-Links von …“ | Den Link aus der App über „Teilen → Link kopieren“ nehmen. |
+| „Das Video ist länger als 15 Minuten oder läuft gerade live“ oder „größer als 300 MB“ | Das sind feste Grenzen. Livestreams gehen erst, wenn sie beendet sind. |
 | „Es warten schon zu viele Videos“ | Warten, bis einige der 10 Plätze frei sind. |
 | „Auf dem Server sind weniger als 5 GB frei“ | Videos im Archiv löschen oder auf dem Server Platz schaffen. |
 | „Durch einen Neustart abgebrochen“ | Das Video noch einmal lesen. |
-| „Dieses Video ist nicht im Archiv“ | Es wurde gelöscht. Nimm den TikTok-Link. |
+| „Dieses Video ist nicht im Archiv“ | Es wurde gelöscht. Nimm den ursprünglichen Link. |
 
 ## Bei Anmeldung und Verbindung
 

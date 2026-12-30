@@ -1,6 +1,6 @@
 # Clipleser
 
-Claude kann kein Video ansehen. Clipleser ist ein MCP-Server, der das übernimmt: Du schickst Claude einen TikTok-Link, Clipleser lädt das Video und gibt Claude die Beschreibung, den gesprochenen Text und Bilder daraus, jeweils mit Zeitangabe. Die Zusammenfassung schreibt Claude.
+Claude kann kein Video ansehen. Clipleser ist ein MCP-Server, der das übernimmt: Du schickst Claude einen Link von TikTok, Facebook, Instagram oder YouTube, Clipleser lädt das Video und gibt Claude die Beschreibung, den gesprochenen Text und Bilder daraus, jeweils mit Zeitangabe. Die Zusammenfassung schreibt Claude.
 
 Jedes gelesene Video bleibt in deinem Archiv, das du im Browser durchsuchst. Alles läuft auf deinem eigenen Server, auch die Spracherkennung.
 
@@ -24,7 +24,7 @@ Jedes gelesene Video bleibt in deinem Archiv, das du im Browser durchsuchst. All
 ## Was Clipleser nicht ist
 
 - **Kein Dienst zum Mitbenutzen.** Jeder betreibt seine eigene Installation, für genau eine Person. Eine Benutzerverwaltung gibt es nicht.
-- **Nur für TikTok.** Andere Plattformen werden nicht unterstützt.
+- **Nur für TikTok, Facebook, Instagram und YouTube.** Andere Plattformen werden nicht unterstützt.
 - **Keine eigene KI-Zusammenfassung.** Clipleser liefert den Inhalt, das Zusammenfassen macht Claude.
 
 In diesem Handbuch steht `clipleser.example.com` für die Adresse deiner eigenen Installation.

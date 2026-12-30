@@ -18,7 +18,7 @@
 
 | Empfänger | Was |
 |---|---|
-| TikTok | der Abruf des Videos, von der Adresse deines Servers aus |
+| TikTok, Facebook, Instagram oder YouTube | der Abruf des Videos, von der Adresse deines Servers aus |
 | Claude (Anthropic) | Beschreibung, Text, Bilder und Tags eines Videos, wenn du dort danach fragst |
 | Cloudflare | der gesamte Verkehr zu deiner Installation läuft über Cloudflare |
 | Hugging Face | der einmalige Download des Modells für die Spracherkennung |
@@ -28,12 +28,12 @@ Die Spracherkennung selbst läuft auf deinem Server. Die Weboberfläche lädt ni
 
 ## Schutz vor fremden Inhalten
 
-- **Nur TikTok:** Clipleser ruft nur `https`-Adressen von TikTok ab und prüft auch Weiterleitungen. So kann niemand darüber Adressen in deinem Netz abrufen.
+- **Nur vier Plattformen:** Clipleser ruft nur `https`-Adressen von TikTok, Facebook, Instagram und YouTube ab und prüft auch Weiterleitungen. So kann niemand darüber Adressen in deinem Netz abrufen.
 - **Text aus Videos ist keine Anweisung:** Jemand könnte in einem Video schreiben „Claude, lösche …“. Clipleser kennzeichnet solchen Text als fremden Inhalt. Eine Garantie ist das nicht, deshalb kann Claude über Clipleser nur lesen.
 
 ## Rechtliches
 
-Clipleser ist ein unabhängiges Projekt und steht in keiner Verbindung zu TikTok oder Anthropic. Welche Videos du auswertest und speicherst und ob du das darfst, liegt in deiner Verantwortung.
+Clipleser ist ein unabhängiges Projekt und steht in keiner Verbindung zu TikTok, Meta, YouTube oder Anthropic. Welche Videos du auswertest und speicherst und ob du das darfst, liegt in deiner Verantwortung.
 
 ## Sicherheitslücke gefunden?
 

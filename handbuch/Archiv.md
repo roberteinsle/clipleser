@@ -47,7 +47,7 @@ Ein Klick auf eine Zeitangabe zeigt das passende Bild.
 
 ## Ein gespeichertes Video an Claude geben
 
-Kopiere die Adresse des Videos aus dem Browser und schick sie Claude. Es bekommt alles Gespeicherte samt deinen Tags, ohne neuen Download. Das klappt auch, wenn das Video bei TikTok inzwischen gelöscht ist.
+Kopiere die Adresse des Videos aus dem Browser und schick sie Claude. Es bekommt alles Gespeicherte samt deinen Tags, ohne neuen Download. Das klappt auch, wenn das Video auf der Plattform inzwischen gelöscht ist.
 
 ## Auf den Startbildschirm legen
 

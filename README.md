@@ -2,7 +2,7 @@
 <img src=".github/logo.svg" width="120" alt="Clipleser"/>
 
 # Clipleser
-### TikTok-Videos, die Claude lesen kann
+### Videos, die Claude lesen kann
 
 [![Build](https://github.com/roberteinsle/clipleser/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/roberteinsle/clipleser/actions/workflows/build.yml)
 [![Python](https://img.shields.io/badge/Python-3.13-1b2a4a)](pyproject.toml)
@@ -15,11 +15,11 @@
 
 ---
 
-Claude kann kein Video ansehen. Clipleser ist ein MCP-Server, der das übernimmt: Du schickst Claude einen TikTok-Link, Clipleser lädt das Video und gibt Claude die Beschreibung, den gesprochenen Text und Bilder daraus, jeweils mit Zeitangabe. Die Zusammenfassung schreibt Claude. Jedes Video bleibt in einem Archiv, das du im Browser durchsuchst und nach Themen filterst. Alles läuft auf dem eigenen Server, auch die Spracherkennung, ohne zusätzlichen API-Schlüssel.
+Claude kann kein Video ansehen. Clipleser ist ein MCP-Server, der das übernimmt: Du schickst Claude einen Link von TikTok, Facebook, Instagram oder YouTube, Clipleser lädt das Video und gibt Claude die Beschreibung, den gesprochenen Text und Bilder daraus, jeweils mit Zeitangabe. Die Zusammenfassung schreibt Claude. Jedes Video bleibt in einem Archiv, das du im Browser durchsuchst und nach Themen filterst. Alles läuft auf dem eigenen Server, auch die Spracherkennung, ohne zusätzlichen API-Schlüssel.
 
 ## So funktioniert's
 
-1. Du schickst Claude einen TikTok-Link, in claude.ai oder in Claude Code. Kurzlinks von `vm.tiktok.com` und Foto-Beiträge gehen auch.
+1. Du schickst Claude einen Link, in claude.ai oder in Claude Code. Links aus „Teilen“ und Foto-Beiträge von TikTok gehen auch.
 2. Clipleser lädt das Video, schreibt den Ton mit und entnimmt bis zu 40 Bilder, gleichmäßig über das Video verteilt. Fast gleiche Bilder fallen weg.
    Bei Foto-Beiträgen bleiben alle Fotos in ihrer Reihenfolge erhalten. Der Ton wird dort nicht ausgewertet, weil es meist nur Musik ist.
 3. Claude bekommt den Text und die ersten Bilder und holt weitere nach, wenn es sie braucht.
@@ -35,7 +35,7 @@ Unter `https://clipleser.example.com/status` liegen alle gelesenen Videos, bis d
 - automatische Tags aus Themen und Hashtags und eigene Tags zum Filtern und Sortieren
 - verarbeitete Videos abhaken, sie sind in der Liste grün hinterlegt
 - Originalvideo oder Originalfotos herunterladen, Text oder Transkript kopieren, Daten als JSON
-- TikTok-Link direkt einfügen, ohne Umweg über Claude
+- Link direkt einfügen, ohne Umweg über Claude
 - Adresse eines Videos kopieren und Claude geben: Es bekommt alles Gespeicherte samt Tags, ohne neuen Download
 
 ### Werkzeuge
@@ -57,7 +57,7 @@ Claude wählt den Modus selbst.
 
 ### Grenzen
 
-- Nur TikTok, keine anderen Plattformen
+- Nur öffentliche Videos von TikTok, Facebook, Instagram und YouTube. Was eine Anmeldung verlangt, geht nicht
 - Höchstens 15 Minuten und 300 MB je Video, Videos werden nacheinander verarbeitet
 - Fachbegriffe kann die Spracherkennung falsch verstehen. Das größere Modell `medium` ist genauer, braucht aber mehr Zeit und RAM.
 - Für einen einzelnen Betreiber gedacht, eine Benutzerverwaltung gibt es nicht
@@ -92,7 +92,7 @@ Danach genügt eine Nachricht wie „Fass mir dieses Video zusammen“ mit dem L
 ## Datenschutz & Sicherheit
 
 - **Kein Zugang ohne Anmeldung:** Der MCP-Zugang ist mit OAuth geschützt. Die Bestätigungsseite liegt hinter Cloudflare Access, dessen Signatur die App zusätzlich selbst prüft.
-- **Nur TikTok:** Clipleser ruft nur `https`-Adressen von TikTok ab und prüft auch Weiterleitungen.
+- **Nur vier Plattformen:** Clipleser ruft nur `https`-Adressen von TikTok, Facebook, Instagram und YouTube ab und prüft auch Weiterleitungen.
 - **Fremder Inhalt bleibt Information:** Text aus Videos wird für Claude als fremder Inhalt gekennzeichnet, nicht als Anweisung.
 - **Archiv nur für dich:** Die Oberfläche liegt hinter Cloudflare Access und lädt nichts von fremden Servern. Beschreibung, Text und Bilder gehen nur an Claude, wenn du dort danach fragst.
 
@@ -106,7 +106,8 @@ Danach genügt eine Nachricht wie „Fass mir dieses Video zusammen“ mit dem L
 | 3 | Statusseite | fertig am 24.12.2026 |
 | 4 | Archiv und neue Oberfläche | fertig am 25.12.2026 |
 | 5 | Foto-Beiträge | fertig am 26.12.2026 |
-| 6 | Suche im Archiv | fertig am 26.12.2026, damit ist Schluss |
+| 6 | Suche im Archiv | fertig am 26.12.2026 |
+| 7 | Facebook, Instagram und YouTube | gebaut am 30.12.2026, Prüfung auf dem Server steht aus |
 
 Clipleser bleibt bewusst klein. Ziel, Entscheidungen und Grenzen stehen im [Konzept](docs/KONZEPT.md).
 
@@ -133,4 +134,4 @@ Aufbau und Regeln stehen in [CLAUDE.md](CLAUDE.md). Fehler bitte als [Issue](htt
 
 Clipleser ist freie Software unter der [GNU Affero General Public License v3.0](LICENSE). Du darfst es kostenlos nutzen, anpassen und weitergeben. Wer eine veränderte Version anderen über das Netz anbietet, muss deren Quelltext ebenfalls unter der AGPL-3.0 offenlegen.
 
-Clipleser ist ein unabhängiges Projekt und steht in keiner Verbindung zu TikTok oder Anthropic. Welche Videos du auswertest und ob du das darfst, liegt in deiner Verantwortung.
+Clipleser ist ein unabhängiges Projekt und steht in keiner Verbindung zu TikTok, Meta, YouTube oder Anthropic. Welche Videos du auswertest und ob du das darfst, liegt in deiner Verantwortung.

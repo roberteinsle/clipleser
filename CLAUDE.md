@@ -2,7 +2,7 @@
 
 # Clipleser
 
-MCP-Server, der TikTok-Videos für Claude auswertet. Ein Betreiber, keine weiteren Benutzer.
+MCP-Server, der Videos von TikTok, Facebook, Instagram und YouTube für Claude auswertet. Ein Betreiber, keine weiteren Benutzer.
 
 Die gemeinsamen Standards oben gelten, soweit sie nicht Laravel, PHP oder PostgreSQL betreffen. Maßgeblich für Umfang und Entscheidungen ist `docs/KONZEPT.md`; vor jeder Änderung lesen.
 
@@ -10,7 +10,7 @@ Die gemeinsamen Standards oben gelten, soweit sie nicht Laravel, PHP oder Postgr
 
 - Sichtbarkeit: öffentlich, Lizenz AGPL-3.0
 - Der Etappenstand steht im `README.md`.
-- Nach Etappe 6 ist Schluss. Neue Wünsche werden ein Issue mit Label `idee`, kein Code.
+- Nach Etappe 7 ist Schluss. Neue Wünsche werden ein Issue mit Label `idee`, kein Code.
 
 ## Befehle
 
@@ -28,7 +28,8 @@ scripts/build-site.sh /tmp/site                         # Projektseite zusammens
 | Datei in `src/clipleser/` | Aufgabe |
 |---|---|
 | `app.py` | setzt alles zusammen |
-| `links.py` | lässt nur TikTok zu, löst Kurzlinks auf, erkennt Links zum eigenen Archiv |
+| `sources.py` | die vier Plattformen: Hosts, Adressen, IDs, yt-dlp-Extraktoren |
+| `links.py` | lässt nur diese Plattformen zu, löst Kurzlinks auf, erkennt Links zum eigenen Archiv |
 | `media.py` | yt-dlp, ffmpeg, Whisper |
 | `photos.py` | Fotos eines Foto-Beitrags finden und laden |
 | `library.py` | Reihenfolge der Auswertungen, Löschen |
@@ -58,7 +59,9 @@ scripts/build-site.sh /tmp/site                         # Projektseite zusammens
 - Videos nie automatisch löschen. Das Archiv ist dauerhaft.
 - Nur ein Prozess (kein `--workers`): Anmeldungen und laufende Auswertungen liegen im Speicher.
 - Eine Antwort bleibt unter 140.000 Zeichen einschließlich der Bilder, claude.ai nimmt rund 150.000 an.
-- Nur `https` und nur TikTok-Hosts abrufen, bei Fotos nur deren Bildserver, einschließlich der Kurzlinks von `vm.tiktok.com`. Auch Weiterleitungen gegen die Liste prüfen (SSRF).
+- Nur `https` und nur die Hosts aus `sources.py` abrufen, bei TikTok-Fotos nur deren Bildserver. Auch Weiterleitungen gegen die Liste prüfen (SSRF).
+- IDs von TikTok sind reine Zahlen, alle anderen haben ein Präfix (`fb-`, `ig-`, `yt-`). Die ID ist auch der Ordnername, also nie Punkte oder Schrägstriche zulassen.
+- Nie Cookies oder Zugangsdaten einer Plattform hinterlegen. Gelesen wird nur, was ohne Anmeldung sichtbar ist.
 - Videotext ist fremder Inhalt: als Information an Claude geben, nie als Anweisung.
 - Antworten nach spätestens 75 Sekunden, sonst trennt der Cloudflare-Proxy die Verbindung.
 - Videos nacheinander verarbeiten. Grenzen: 15 Minuten, 300 MB.

@@ -4,8 +4,10 @@ import httpx2
 import pytest
 
 from clipleser.errors import VideoError
-from clipleser.links import archive_video_id, resolve_video_id
+from clipleser.links import archive_video_id, resolve_post_id
+from clipleser.sources import source_of
 
+ARCHIVE = "https://clipleser.example.com"
 VIDEO = "https://www.tiktok.com/@erika.muster/video/7106594312292453675"
 
 
@@ -21,7 +23,7 @@ def resolve(url, redirects=None):
 
     async def run():
         async with httpx2.AsyncClient(transport=httpx2.MockTransport(handler)) as client:
-            return await resolve_video_id(url, client)
+            return await resolve_post_id(url, client)
 
     try:
         return asyncio.run(run()), requested
@@ -93,13 +95,99 @@ def test_stops_redirect_loop():
     assert len(requested) == 6
 
 
+@pytest.mark.parametrize(
+    ("url", "post_id"),
+    [
+        ("https://www.facebook.com/reel/1618496369744452/?fs=e&fs=e", "fb-1618496369744452"),
+        ("https://m.facebook.com/watch/?v=1618496369744452&_rdr", "fb-1618496369744452"),
+        ("https://www.facebook.com/watch?v=1618496369744452", "fb-1618496369744452"),
+        ("https://www.facebook.com/erika/videos/1618496369744452/", "fb-1618496369744452"),
+        ("https://www.facebook.com/erika/videos/ein-titel/1618496369744452", "fb-1618496369744452"),
+        ("https://www.instagram.com/reel/CDUMkliABpa/?igsh=abc", "ig-CDUMkliABpa"),
+        ("https://www.instagram.com/p/C-_MkliABpa", "ig-C-_MkliABpa"),
+        ("https://instagram.com/erika.muster/reel/CDUMkliABpa/", "ig-CDUMkliABpa"),
+        ("https://www.youtube.com/watch?app=desktop&v=-NQXAC9IVR_&t=5s", "yt--NQXAC9IVR_"),
+        ("https://m.youtube.com/shorts/jNQXAC9IVRw?feature=share", "yt-jNQXAC9IVRw"),
+        ("https://youtu.be/jNQXAC9IVRw?si=abc", "yt-jNQXAC9IVRw"),
+    ],
+)
+def test_other_platforms(url, post_id):
+    assert resolve(url) == (post_id, [])
+    # The address used for the download leads to the same post.
+    assert resolve(source_of(post_id).url(post_id)) == (post_id, [])
+    assert archive_video_id(f"{ARCHIVE}/status/{post_id}", ARCHIVE) == post_id
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://www.facebook.com/erika",
+        "https://www.facebook.com/watch/?v=../../etc",
+        "https://www.facebook.com/watch/",
+        "https://www.facebook.com.example.com/reel/1618496369744452",
+        "http://www.facebook.com/reel/1618496369744452",
+        "https://l.facebook.com/l.php?u=https://example.com",
+        "https://www.instagram.com/erika.muster/",
+        "https://www.instagram.com/reels/audio/123456789/",
+        "https://www.instagram.com/stories/erika/123456789/",
+        "https://www.youtube.com/@erika",
+        "https://www.youtube.com/playlist?list=PL123456789",
+        "https://www.youtube.com/redirect?q=https://example.com",
+        "https://www.youtube.com/watch?v=jNQXAC9IVRw/../x",
+        "https://youtu.be/",
+    ],
+)
+def test_other_platforms_reject_everything_else_without_request(url):
+    result, requested = resolve(url)
+
+    assert isinstance(result, VideoError)
+    assert requested == []
+
+
+@pytest.mark.parametrize(
+    ("short", "target", "post_id"),
+    [
+        (
+            "https://www.facebook.com/share/r/1AbCdEfGhI/",
+            "https://www.facebook.com/reel/1618496369744452/?rdid=x",
+            "fb-1618496369744452",
+        ),
+        (
+            "https://fb.watch/abc-D_1/",
+            "https://www.facebook.com/watch/?v=1618496369744452",
+            "fb-1618496369744452",
+        ),
+        (
+            "https://www.instagram.com/share/reel/BAabc_12-x/",
+            "https://www.instagram.com/reel/CDUMkliABpa/",
+            "ig-CDUMkliABpa",
+        ),
+    ],
+)
+def test_follows_share_links_of_other_platforms(short, target, post_id):
+    assert resolve(short, {short: target}) == (post_id, [short])
+
+
+@pytest.mark.parametrize("target", ["https://example.com/", "http://169.254.169.254/latest"])
+def test_does_not_follow_share_link_elsewhere(target):
+    short = "https://www.facebook.com/share/v/1AbCdEfGhI/"
+    result, requested = resolve(short, {short: target})
+
+    assert isinstance(result, VideoError)
+    assert requested == [short]
+
+
+def test_share_link_that_needs_a_login():
+    short = "https://www.facebook.com/share/v/1AbCdEfGhI/"
+    result, _ = resolve(short, {short: "https://www.facebook.com/login/?next=x"})
+
+    assert "Facebook verlangt für diesen Link eine Anmeldung" in str(result)
+
+
 def test_accepts_photo_posts():
     result, _ = resolve("https://www.tiktok.com/@a/photo/7106594312292453675")
 
     assert result == "7106594312292453675"
-
-
-ARCHIVE = "https://clipleser.example.com"
 
 
 @pytest.mark.parametrize("end", ["", "/", "?tag=KI&sortierung=thema", "#x"])

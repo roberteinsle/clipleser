@@ -1,14 +1,14 @@
 # Clipleser
 
-> Clipleser ist ein freier MCP-Server für den eigenen Server, der TikTok-Videos für Claude lesbar macht. Nutzer schicken Claude einen TikTok-Link, Clipleser liefert Beschreibung, gesprochenen Text und Bilder mit Zeitangabe.
+> Clipleser ist ein freier MCP-Server für den eigenen Server, der Videos von TikTok, Facebook, Instagram und YouTube für Claude lesbar macht. Nutzer schicken Claude einen Link, Clipleser liefert Beschreibung, gesprochenen Text und Bilder mit Zeitangabe.
 
 - Kein gehosteter Dienst: Jeder betreibt seine eigene Installation, für genau eine Person.
-- Quellen: nur TikTok, Videos bis 15 Minuten und 300 MB, auch Foto-Beiträge und Kurzlinks.
+- Quellen: öffentliche Videos von TikTok, Facebook, Instagram und YouTube bis 15 Minuten und 300 MB, dazu Foto-Beiträge von TikTok.
 - Funktioniert mit claude.ai und Claude Code. Die Zusammenfassung schreibt Claude, nicht Clipleser.
 - Die Spracherkennung (Whisper) läuft auf dem eigenen Server, ohne API-Schlüssel und ohne Grafikkarte.
 - Gelesene Videos bleiben in einem durchsuchbaren Archiv, bis der Betreiber sie löscht.
 - Voraussetzungen: Server mit Coolify und 3 GB freiem RAM, Domain bei Cloudflare mit Zero Trust.
-- Kostenlos, Lizenz AGPL-3.0. Unabhängiges Projekt ohne Verbindung zu TikTok oder Anthropic.
+- Kostenlos, Lizenz AGPL-3.0. Unabhängiges Projekt ohne Verbindung zu TikTok, Meta, YouTube oder Anthropic.
 - Sprache von Oberfläche und Handbuch: Deutsch.
 
 ## Einrichten

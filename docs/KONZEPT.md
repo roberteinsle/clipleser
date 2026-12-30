@@ -1,12 +1,12 @@
 # Konzept: Clipleser
 
-Stand: 26.12.2026, um Foto-Beiträge, Archiv-Links und Suche erweitert
+Stand: 30.12.2026, um Facebook, Instagram und YouTube erweitert
 
 Private Adressen, Servernamen und Personennamen sind nach `docs/STANDARDS.md` („Keine persönlichen Daten“) durch Platzhalter ersetzt: `clipleser.example.com` steht für die echte Adresse, „Nur Betreiber“ für die Access-Policy.
 
 ## 1. Ziel
 
-Claude kann kein Video ansehen. Die App lädt ein TikTok-Video und gibt Claude den Inhalt so, dass er ihn versteht: Beschreibung, gesprochener Text und Bilder, jeweils mit Zeitangabe.
+Claude kann kein Video ansehen. Die App lädt ein Video von TikTok, Facebook, Instagram oder YouTube und gibt Claude den Inhalt so, dass er ihn versteht: Beschreibung, gesprochener Text und Bilder, jeweils mit Zeitangabe.
 
 **Erfolg:** Link in den Chat, ohne Nacharbeit kommt eine brauchbare Zusammenfassung von Bild und Ton zurück. Geprüft an 5 echten Videos.
 
@@ -14,11 +14,13 @@ Claude kann kein Video ansehen. Die App lädt ein TikTok-Video und gibt Claude d
 
 **Dazu gekommen am 26.12.2026:** Auch Foto-Beiträge lassen sich lesen. Claude nimmt außerdem Links zum eigenen Archiv an. Das Archiv bekommt eine Suche.
 
+**Dazu gekommen am 30.12.2026:** Neben TikTok gehen auch öffentliche Videos von Facebook, Instagram und YouTube.
+
 **Gehört nicht dazu:** Benutzerverwaltung, eigene KI-Zusammenfassungen (das macht Claude), Handy-App.
 
 ## 2. Ablauf
 
-1. Du schickst Claude einen TikTok-Link, in claude.ai oder Claude Code.
+1. Du schickst Claude einen Link, in claude.ai oder Claude Code.
 2. Claude ruft per MCP `video_lesen` auf.
 3. Die App lädt das Video, zieht Bilder und transkribiert den Ton.
 4. Claude bekommt den Text und Bilder aus dem ganzen Video. Weitere Bilder dazwischen holt es seitenweise nach.
@@ -39,9 +41,9 @@ Claude kann kein Video ansehen. Die App lädt ein TikTok-Video und gibt Claude d
 | `sprache` (Standard) | gesprochene Tipps | 480 px breit, wenige Seiten |
 | `bildschirm` | Aufnahmen mit Code oder Oberflächen | 720 px breit, mehr Seiten |
 
-**Foto-Beiträge** laufen in der App wie ein Video, bestehen aber aus einzelnen Fotos. Claude bekommt alle Fotos in ihrer Reihenfolge, mit Nummer statt Zeitangabe. Bei `bild_gross` steht `sekunde` dann für die Nummer des Fotos. Der Ton wird nicht ausgewertet: Meist ist es nur Musik, aus der die Spracherkennung falschen Text macht.
+**Foto-Beiträge** gibt es nur von TikTok. Sie laufen in der App wie ein Video, bestehen aber aus einzelnen Fotos. Claude bekommt alle Fotos in ihrer Reihenfolge, mit Nummer statt Zeitangabe. Bei `bild_gross` steht `sekunde` dann für die Nummer des Fotos. Der Ton wird nicht ausgewertet: Meist ist es nur Musik, aus der die Spracherkennung falschen Text macht.
 
-**Archiv-Links:** `video_lesen` nimmt auch die Adresse eines Videos im Archiv (`https://clipleser.example.com/status/…`). Claude bekommt dann das gespeicherte Video, ohne neuen Download, mit Text, Bildern, Titel, TikTok-Link und allen Tags. Die App ruft die Adresse nicht ab, sie liest nur die Nummer daraus. Ein gelöschtes Video wird darüber nicht neu geladen.
+**Archiv-Links:** `video_lesen` nimmt auch die Adresse eines Videos im Archiv (`https://clipleser.example.com/status/…`). Claude bekommt dann das gespeicherte Video, ohne neuen Download, mit Text, Bildern, Titel, Quelle, Link und allen Tags. Die App ruft die Adresse nicht ab, sie liest nur die Nummer daraus. Ein gelöschtes Video wird darüber nicht neu geladen.
 
 Claude wählt den Modus selbst und kann ein Video im anderen Modus erneut auswerten.
 
@@ -51,7 +53,7 @@ Claude wählt den Modus selbst und kann ein Video im anderen Modus erneut auswer
 |---|---|---|
 | Sprache | Python 3.13 | yt-dlp und Whisper sind Python, Laravel bräuchte hier einen zweiten Dienst |
 | MCP | offizielles Python-SDK, Streamable HTTP | von claude.ai und Claude Code unterstützt |
-| Download | yt-dlp | auch in MeTube enthalten |
+| Download | yt-dlp, für YouTube mit Deno | auch in MeTube enthalten. Offizielle Schnittstellen liefern das Video nicht, siehe Abschnitt 11 |
 | Fotos | Adressen aus der TikTok-Seite, die yt-dlp ohnehin lädt | yt-dlp selbst liefert bei Foto-Beiträgen nur die Musik |
 | Bilder | ffmpeg | alle 2 Sekunden ein Bild, höchstens 40, fast gleiche fallen weg, detailreiche werden stärker komprimiert |
 | Transkript | faster-whisper, Modell `small`, auf der CPU | lokal, kein API-Key |
@@ -92,7 +94,7 @@ Die Weboberfläche liegt unter `/status` und damit hinter derselben Access-Anwen
 - Jeder Treffer zeigt bis zu zwei Fundstellen mit Zeitangabe, ein Klick führt an die Stelle im Text.
 - Nicht auffindbar ist Text, der nur im Bild steht. Eine Suche nach Bedeutung gibt es nicht, dafür bräuchte es ein weiteres Sprachmodell.
 
-**Titel:** TikTok kennt keine. Angezeigt wird der erste Satz der Beschreibung.
+**Titel:** Angezeigt wird der erste Satz der Beschreibung, bei YouTube der Titel des Videos.
 
 **Tags:** höchstens zwei Themen aus einer festen Liste, dazu bis zu fünf Hashtags ohne Füllwörter wie `#fyp`. Ein Thema zählt ab einem passenden Wort in der Beschreibung oder zwei im gesprochenen Text. Diese Tags werden nicht gespeichert, sondern beim Start berechnet: Eine bessere Wortliste gilt sofort für das ganze Archiv.
 
@@ -106,7 +108,7 @@ Die Weboberfläche liegt unter `/status` und damit hinter derselben Access-Anwen
 - **Kein eigenes Passwort:** Die Bestätigungsseite liegt hinter Cloudflare Access mit „Nur Betreiber“. Die App prüft zusätzlich die Signatur von Cloudflare, damit niemand die Seite am Schutz vorbei aufruft.
 - **Was Access schützt:** nur `/authorize` und alles unter `/status`. `/mcp`, `/token`, `/register` und `/.well-known/` bleiben für Claude erreichbar und sind über OAuth abgesichert, sonst kommt Claude nicht durch.
 - **Rücksprungadressen:** nur claude.ai und Claude Code auf dem eigenen Rechner.
-- **Erlaubte Links:** nur https und nur TikTok, damit niemand über die App interne Adressen abruft.
+- **Erlaubte Links:** nur https und nur TikTok, Facebook, Instagram und YouTube, damit niemand über die App interne Adressen abruft.
 - **Fotos:** nur https und nur von TikToks Bildservern (`*.tiktokcdn.com`, auch mit Region wie `tiktokcdn-us.com`), ohne Weiterleitungen, höchstens 20 MB je Foto.
 - **Grenzen:** 15 Minuten Länge, 300 MB je Video.
 - **Fremde Inhalte:** Videotext geht als Information an Claude, ausdrücklich nicht als Anweisung.
@@ -116,7 +118,8 @@ Die Weboberfläche liegt unter `/status` und damit hinter derselben Access-Anwen
 | Risiko | Umgang |
 |---|---|
 | TikTok blockiert die IP des Servers | Test am 23.12.2026 bestanden. Falls TikTok später blockiert: Betrieb im Homelab |
-| TikTok ändert etwas, Download bricht | Container neu starten, das aktualisiert yt-dlp |
+| Eine Plattform blockiert den Server oder verlangt eine Anmeldung | klare Meldung. Clipleser meldet sich nirgends an, die anderen Quellen laufen weiter |
+| Eine Plattform ändert etwas, Download bricht | Container neu starten, das aktualisiert yt-dlp |
 | Cloudflare-Proxy trennt lange Anfragen nach rund 100 Sekunden | App antwortet nach spätestens 75 Sekunden, Claude holt das Ergebnis nach. Im Prototyp stehen noch 150 |
 | TikTok ändert die Seite, Foto-Beiträge liefern keine Fotos | `photos.py` anpassen, Videos sind davon nicht betroffen |
 | Transkript mit Fehlern bei Fachbegriffen | größeres Modell `medium` per Variable |
@@ -132,8 +135,9 @@ Die Weboberfläche liegt unter `/status` und damit hinter derselben Access-Anwen
 | 4 | Archiv und neue Oberfläche, am 25.12.2026 nachträglich beschlossen | Videos bleiben, sind nach Themen filterbar und herunterladbar |
 | 5 | Foto-Beiträge, am 26.12.2026 nachträglich beschlossen | alle Fotos eines Beitrags kommen lesbar bei Claude an |
 | 6 | Suche im Archiv, am 26.12.2026 nachträglich beschlossen | Wörter aus Beschreibung und gesprochenem Text führen zum Video |
+| 7 | Facebook, Instagram und YouTube, am 30.12.2026 nachträglich beschlossen | je ein öffentliches Video kommt auf dem Server lesbar bei Claude an |
 
-Nach Etappe 6 ist Schluss. Weitere Wünsche kommen als Issue mit Label `idee` ins Repo.
+Nach Etappe 7 ist Schluss. Weitere Wünsche kommen als Issue mit Label `idee` ins Repo.
 
 **Etappe 0, Befehl auf der VM.** Er lädt das Video wirklich herunter; `--simulate` prüft nur die Metadaten. Die Datei verschwindet mit dem Container.
 
@@ -155,7 +159,8 @@ Keine neuen Kosten, solange die vorhandene VM genug RAM frei hat. Eine größere
 | Punkt | Entscheidung |
 |---|---|
 | Name | Clipleser |
-| Quellen | nur TikTok |
+| Quellen | TikTok, seit 30.12.2026 auch Facebook, Instagram und YouTube |
+| Offizielle Schnittstellen | nicht genutzt. Die YouTube Data API ist kostenlos, liefert aber keine Videodatei, und Untertitel nur mit Bearbeitungsrecht am Video. Die oEmbed-Schnittstellen von Meta liefern nur Code zum Einbetten |
 | Anmeldung | OAuth in Clipleser selbst, claude.ai meldet sich darüber an |
 | Videoarten | gesprochene Tipps und Bildschirmaufnahmen |
 | Projekte je Video abhaken | am 26.12.2026 gebaut und am selben Tag wieder entfernt, der Ablauf passte nicht. Stattdessen ein Haken je Video |

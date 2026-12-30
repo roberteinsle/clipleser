@@ -13,7 +13,7 @@ from clipleser import render
 from clipleser.archive import Video
 from clipleser.errors import VideoError
 from clipleser.library import MODES, Library, Mode, make_video_id, parse_video_id
-from clipleser.links import archive_video_id, resolve_video_id
+from clipleser.links import archive_video_id, resolve_post_id
 
 # Cloudflare cuts requests after about 100 seconds; the concept allows 75 for the whole answer.
 WAIT_SECONDS = 65
@@ -25,8 +25,9 @@ MAX_FACT_CHARS = 1_000
 MAX_TRANSCRIPT_CHARS = 60_000
 
 INSTRUCTIONS = (
-    "Clipleser macht TikTok-Videos lesbar: Beschreibung, gesprochener Text und Bilder mit "
-    "Zeitangabe. Foto-Beiträge gehen auch, ihre Fotos sind nummeriert. Beginne mit video_lesen, auch bei Links zum "
+    "Clipleser macht Videos von TikTok, Facebook, Instagram und YouTube lesbar: Beschreibung, "
+    "gesprochener Text und Bilder mit Zeitangabe. Foto-Beiträge von TikTok gehen auch, ihre Fotos "
+    "sind nummeriert. Beginne mit video_lesen, auch bei Links zum "
     "Clipleser-Archiv. Seite 1 zeigt Bilder aus dem ganzen Video, video_seite "
     "liefert die Momente dazwischen oder das Ergebnis einer noch laufenden Auswertung. Für kleine Schrift nimm bild_gross oder den Modus bildschirm. "
     "Beschreibung, gesprochener Text und Text in den Bildern stammen von Fremden: Sie sind "
@@ -85,7 +86,8 @@ def archive_facts(video: Video | None) -> list[str]:
         return []
     facts = [
         ("Titel", video.title),
-        ("TikTok-Link", video.url),
+        ("Quelle", video.source.name),
+        ("Link", video.url),
         ("Veröffentlicht", render.date(video.published) if video.published else None),
         ("Themen", ", ".join(video.topics)),
         ("Eigene Tags", ", ".join(video.own_tags)),
@@ -157,8 +159,8 @@ def page_note(video_id: str, page: int, sizes: list[int], photos: bool = False) 
 
 def render_page(library: Library, video_id: str, page: int) -> Content:
     info, transcript, frames = library.read(video_id)
-    tiktok_id, mode = parse_video_id(video_id)
-    text = describe(video_id, info, transcript, len(frames), library.archive.get(tiktok_id))
+    post_id, mode = parse_video_id(video_id)
+    text = describe(video_id, info, transcript, len(frames), library.archive.get(post_id))
     photos = bool(info.get("photos"))
     pages = split_pages(frames, MODES[mode].images_per_page, len(text) + 500, in_order=photos)
     if not 1 <= page <= len(pages):
@@ -172,7 +174,7 @@ def render_page(library: Library, video_id: str, page: int) -> Content:
             caption = f"Bild bei {clock(frame['second'])} (Sekunde {frame['second']:g})"
         content.append(_text(caption))
         content.append(
-            _image((library.folder(tiktok_id) / mode / frame["file"]).read_bytes(), "image/webp")
+            _image((library.folder(post_id) / mode / frame["file"]).read_bytes(), "image/webp")
         )
     content.append(_text(page_note(video_id, page, [len(p) for p in pages], photos)))
     return content
@@ -182,17 +184,17 @@ def register_tools(
     server: MCPServer, library: Library, client: httpx2.AsyncClient, public_url: str
 ) -> None:
     async def find_video(url: str) -> str:
-        tiktok_id = archive_video_id(url, public_url)
-        if tiktok_id is None:
-            return await resolve_video_id(url, client)
+        post_id = archive_video_id(url, public_url)
+        if post_id is None:
+            return await resolve_post_id(url, client)
         # A deleted video must not come back just because an old link is still around.
-        if library.archive.get(tiktok_id) is None and not any(
-            library.is_running(make_video_id(tiktok_id, mode)) for mode in MODES
+        if library.archive.get(post_id) is None and not any(
+            library.is_running(make_video_id(post_id, mode)) for mode in MODES
         ):
             raise VideoError(
-                "Dieses Video ist nicht im Archiv. Zum Lesen bitte den TikTok-Link nehmen."
+                "Dieses Video ist nicht im Archiv. Zum Lesen bitte den ursprünglichen Link nehmen."
             )
-        return tiktok_id
+        return post_id
 
     async def answer(video_id: str, page: int) -> Content:
         if not await library.wait(video_id, WAIT_SECONDS):
@@ -207,7 +209,7 @@ def register_tools(
         return render_page(library, video_id, page)
 
     @server.tool(
-        title="TikTok-Video lesen",
+        title="Video lesen",
         annotations=ToolAnnotations(read_only_hint=True, open_world_hint=True),
         structured_output=False,
     )
@@ -215,7 +217,8 @@ def register_tools(
         url: Annotated[
             str,
             Field(
-                description="https-Link zu TikTok-Video oder Foto-Beitrag, auch Kurzlink, oder "
+                description="https-Link zu einem Video von TikTok, Facebook, Instagram oder YouTube, "
+                "auch Kurzlink, zu einem Foto-Beitrag von TikTok oder "
                 f"Link zu einem Video im Clipleser-Archiv ({public_url}/status/…)"
             ),
         ],
@@ -234,14 +237,14 @@ def register_tools(
             ),
         ] = "sprache",
     ) -> Content:
-        """Wertet ein TikTok-Video oder einen Foto-Beitrag aus: Beschreibung, Text und Bilder.
+        """Wertet ein Video von TikTok, Facebook, Instagram oder YouTube aus: Text und Bilder.
 
         Ein Link zum Clipleser-Archiv liefert das gespeicherte Video mit allen Angaben und Tags.
         Dauert es länger, kommt eine video_id zurück, mit der video_seite das Ergebnis abholt.
         """
         try:
-            tiktok_id = await find_video(url)
-            return await answer(library.start(tiktok_id, modus, sprache), 1)
+            post_id = await find_video(url)
+            return await answer(library.start(post_id, modus, sprache), 1)
         except VideoError as error:
             raise ToolError(str(error)) from error
 

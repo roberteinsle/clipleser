@@ -23,13 +23,14 @@ from starlette.responses import (
 )
 
 from clipleser import history, render
-from clipleser.archive import Video, is_id
+from clipleser.archive import Video
 from clipleser.config import Settings
 from clipleser.errors import VideoError
 from clipleser.library import Library, parse_video_id
-from clipleser.links import resolve_video_id
+from clipleser.links import resolve_post_id
 from clipleser.oauth import OAuthProvider
 from clipleser.search import MAX_QUERY_CHARS, Result
+from clipleser.sources import NAMES, Source, is_id, source_of
 from clipleser.tags import TOPICS
 from clipleser.web import STATUS_PATH, is_same_origin
 
@@ -62,6 +63,10 @@ class Entry:
     done: bool = False
 
     @property
+    def source(self) -> Source:
+        return source_of(self.id)
+
+    @property
     def is_busy(self) -> bool:
         return self.state in (history.WAITING, history.RUNNING)
 
@@ -83,14 +88,15 @@ def entries(library: Library) -> list[Entry]:
     }
     # Oldest first: with both modes in the history, the newer one counts.
     for video_id, job in reversed(library.history.latest()):
-        tiktok_id, _ = parse_video_id(video_id)
-        known = found.get(tiktok_id)
+        post_id, _ = parse_video_id(video_id)
+        known = found.get(post_id)
         if known and known.archived and job["state"] == history.FAILED:
             # A second attempt failed, but the first result is still there.
             continue
-        found[tiktok_id] = Entry(
-            id=tiktok_id,
-            title=job.get("title") or (known.title if known else f"TikTok-Video {tiktok_id}"),
+        found[post_id] = Entry(
+            id=post_id,
+            title=job.get("title")
+            or (known.title if known else f"{source_of(post_id).name}-Video {post_id}"),
             time=known.time if known else job["time"],
             duration=job.get("duration") or (known.duration if known else None),
             photos=known.photos if known else 0,
@@ -121,7 +127,7 @@ def count_tags(items: list[Entry]) -> list[tuple[str, int]]:
 def full_text(video: Video, segments: list[dict]) -> str:
     """Everything worth taking along to another program, readable without further work."""
     facts = [
-        ("Konto", f"@{video.uploader}" if video.uploader else None),
+        ("Konto", video.account),
         ("Link", video.url),
         ("Veröffentlicht", render.date(video.published) if video.published else None),
         ("Fotos", str(video.photos))
@@ -317,12 +323,12 @@ def register_pages(
         url = str(form.get("url", "")).strip()
         try:
             if not url:
-                raise VideoError("Füg zuerst einen TikTok-Link ein.")
-            tiktok_id = await resolve_video_id(url, client)
-            library.start(tiktok_id, "sprache", None)
+                raise VideoError(f"Füg zuerst einen Link von {NAMES} ein.")
+            post_id = await resolve_post_id(url, client)
+            library.start(post_id, "sprache", None)
         except VideoError as error:
             return videos(request, status=400, url=url[:2000], error=str(error))
-        return RedirectResponse(f"{STATUS_PATH}/{tiktok_id}", 303)
+        return RedirectResponse(f"{STATUS_PATH}/{post_id}", 303)
 
     @route("/zugaenge")
     async def connections(_request: Request) -> Response:
@@ -372,15 +378,15 @@ def register_pages(
 
     @route("/{id}/tags", "POST")
     async def change_tags(request: Request) -> Response:
-        tiktok_id = request.path_params["id"]
-        if library.archive.get(tiktok_id) is None:
+        post_id = request.path_params["id"]
+        if library.archive.get(post_id) is None:
             return not_found()
         form = await request.form(max_files=0, max_fields=5)
         try:
             if "entfernen" in form:
-                library.archive.remove_tag(tiktok_id, str(form["entfernen"]))
+                library.archive.remove_tag(post_id, str(form["entfernen"]))
             else:
-                library.archive.add_tags(tiktok_id, str(form.get("tag", "")))
+                library.archive.add_tags(post_id, str(form.get("tag", "")))
         except VideoError as error:
             return show(
                 "message.html", 400, section="videos", title="Nicht gespeichert", text=str(error)
@@ -389,11 +395,11 @@ def register_pages(
 
     @route("/{id}/erledigt", "POST")
     async def set_done(request: Request) -> Response:
-        tiktok_id = request.path_params["id"]
-        if library.archive.get(tiktok_id) is None:
+        post_id = request.path_params["id"]
+        if library.archive.get(post_id) is None:
             return not_found()
         form = await request.form(max_files=0, max_fields=5)
-        library.archive.set_done(tiktok_id, form.get("erledigt") == "ja")
+        library.archive.set_done(post_id, form.get("erledigt") == "ja")
         return back_to_video(request)
 
     def send(path: Path | None, **options: object) -> Response:
@@ -411,18 +417,18 @@ def register_pages(
 
     @route("/{id}/video")
     async def download(request: Request) -> Response:
-        tiktok_id = request.path_params["id"]
-        path = library.archive.file(tiktok_id, "video.mp4")
-        name = file_name(library.archive.get(tiktok_id), "mp4") if path else None
+        post_id = request.path_params["id"]
+        path = library.archive.file(post_id, "video.mp4")
+        name = file_name(library.archive.get(post_id), "mp4") if path else None
         return send(path, filename=name, media_type="video/mp4")
 
     @route("/{id}/fotos")
     async def download_photos(request: Request) -> Response:
-        tiktok_id = request.path_params["id"]
-        photos = library.archive.photos(tiktok_id)
+        post_id = request.path_params["id"]
+        photos = library.archive.photos(post_id)
         if not photos:
             return PlainTextResponse("Nicht gefunden", 404)
-        name = file_name(library.archive.get(tiktok_id), "zip")
+        name = file_name(library.archive.get(post_id), "zip")
         return Response(
             await asyncio.to_thread(zip_photos, photos),
             media_type="application/zip",
@@ -442,6 +448,7 @@ def register_pages(
             "id": video.id,
             "titel": video.title,
             "konto": video.uploader,
+            "quelle": video.source.name,
             "link": video.url,
             "veroeffentlicht": render.date(video.published) if video.published else None,
             "dauer_sekunden": None if video.photos else round(video.duration, 1),
