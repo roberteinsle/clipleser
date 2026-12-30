@@ -487,6 +487,7 @@ span.tag {
   justify-content: space-between;
   gap: 4px 16px;
   margin-top: 24px;
+  scroll-margin-top: 16px;
 }
 
 .list-head h2 {
@@ -528,6 +529,41 @@ span.tag {
 
 .entries .group:not(:first-child) {
   margin-top: 8px;
+}
+
+.pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.pages > * {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  min-height: 36px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  color: var(--color-muted);
+  font: 400 13px/1 var(--font-mono);
+  text-decoration: none;
+}
+
+.pages a {
+  border-color: var(--color-line);
+  color: var(--color-ink);
+  transition: border-color 150ms;
+}
+
+.pages a:hover {
+  border-color: var(--color-ink);
+}
+
+.pages a[aria-current] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  font-weight: 600;
 }
 
 .side .empty {
@@ -916,6 +952,11 @@ dialog .actions {
   .tag,
   .more-tags summary,
   .sorts a {
+    min-height: 44px;
+  }
+
+  .pages > * {
+    min-width: 44px;
     min-height: 44px;
   }
 

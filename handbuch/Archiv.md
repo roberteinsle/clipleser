@@ -26,9 +26,13 @@ Clipleser vergibt höchstens zwei Themen wie „Garten“ oder „Programmieren�
 
 Die Liste lässt sich nach Datum oder nach Thema sortieren.
 
+## Seiten
+
+Offene Videos stehen auf jeder Seite, egal wie alt sie sind. Dazu zählen auch Videos, die gerade gelesen werden oder nicht geklappt haben. Von den erledigten zeigt Seite 1 die ersten 10 in der gewählten Sortierung, die übrigen erreichst du unter der Liste über **1, 2, 3 …**. Das gilt auch für Tags und Suche.
+
 ## Videos abhaken
 
-Hast du ein Video verarbeitet, drück beim Video oben auf **✓ Abhaken**. In der Liste ist es dann leicht grün hinterlegt und heißt „Erledigt“, alle anderen gelesenen Videos heißen „Offen“. Ein Klick auf **✓ Erledigt** nimmt den Haken wieder weg.
+Hast du ein Video verarbeitet, drück beim Video oben auf **✓ Abhaken**. In der Liste ist es dann leicht grün hinterlegt und heißt „Erledigt“, alle anderen gelesenen Videos heißen „Offen“. Ein Klick auf **✓ Erledigt** nimmt den Haken wieder weg. Ein älteres Video kann nach dem Abhaken auf eine [spätere Seite](#seiten) rutschen.
 
 ## Ein Video
 

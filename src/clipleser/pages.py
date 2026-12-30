@@ -3,6 +3,7 @@
 import asyncio
 import io
 import json
+import math
 import re
 import shutil
 import zipfile
@@ -34,7 +35,7 @@ from clipleser.sources import NAMES, Source, is_id, source_of
 from clipleser.tags import TOPICS
 from clipleser.web import STATUS_PATH, is_same_origin
 
-PAGE_SIZE = 50
+PAGE_SIZE = 10
 MAX_TAGS = 10
 BEST = "treffer"
 SORTS = {"neueste": "Neueste", "aelteste": "Älteste", "thema": "Thema"}
@@ -69,6 +70,11 @@ class Entry:
     @property
     def is_busy(self) -> bool:
         return self.state in (history.WAITING, history.RUNNING)
+
+    @property
+    def is_open(self) -> bool:
+        """Still needs attention: not ticked off, being read, or failed."""
+        return not self.done or self.state != "fertig"
 
 
 def entries(library: Library) -> list[Entry]:
@@ -116,6 +122,32 @@ def sort(items: list[Entry], order: str) -> list[Entry]:
     if order == "thema":
         items.sort(key=lambda entry: (entry.topic == NO_TOPIC, entry.topic.casefold()))
     return items
+
+
+def paginate(items: list[Entry], wanted: int) -> tuple[list[Entry], int, int]:
+    """Every page has all open videos, and the finished ones are spread over the pages.
+
+    Returns the entries in their given order, the page shown and the number of pages.
+    """
+    finished = [entry.id for entry in items if not entry.is_open]
+    count = max(1, math.ceil(len(finished) / PAGE_SIZE))
+    number = min(wanted, count)
+    visible = set(finished[(number - 1) * PAGE_SIZE : number * PAGE_SIZE])
+    return [e for e in items if e.is_open or e.id in visible], number, count
+
+
+def page_numbers(number: int, count: int) -> list[int | None]:
+    """First, last and neighbouring pages. None stands for the pages left out."""
+    near = sorted({1, count, *range(max(1, number - 1), min(count, number + 1) + 1)})
+    numbers: list[int | None] = []
+    for this in near:
+        previous = numbers[-1] if numbers else 0
+        if this - previous == 2:
+            numbers.append(this - 1)
+        elif this - previous > 2:
+            numbers.append(None)
+        numbers.append(this)
+    return numbers
 
 
 def count_tags(items: list[Entry]) -> list[tuple[str, int]]:
@@ -200,22 +232,23 @@ def register_pages(
         sorts = {BEST: "Beste", **SORTS} if search else SORTS
         order = query.get("sortierung", "")
         order = order if order in sorts else next(iter(sorts))
-        limit = query.get("anzahl", "")
-        limit = int(limit) if re.fullmatch(r"[1-9]\d{0,5}", limit, re.ASCII) else PAGE_SIZE
+        number = query.get("seite", "")
+        number = int(number) if re.fullmatch(r"[1-9]\d{0,5}", number, re.ASCII) else 1
 
         def link(path: str = STATUS_PATH, **changes: object) -> str:
+            # Another search, tag or order is another list and starts on its first page.
             wanted = {
                 "suche": search,
                 "tag": tag,
                 "sortierung": order,
-                "anzahl": limit,
+                "seite": 1 if changes else number,
                 **changes,
             }
             defaults = {
                 "suche": "",
                 "tag": "",
                 "sortierung": BEST if wanted["suche"] else "neueste",
-                "anzahl": PAGE_SIZE,
+                "seite": 1,
             }
             if wanted["sortierung"] == BEST:
                 wanted["sortierung"] = defaults["sortierung"]
@@ -228,10 +261,11 @@ def register_pages(
         listed = sort([e for e in found if not tag or tag in e.tags], order)
         if order == BEST:
             listed.sort(key=lambda entry: -result.scores[entry.id])
+        shown, number, pages = paginate(listed, number)
         by_id = {entry.id: entry for entry in everything}
         if selected and selected not in by_id:
             return not_found()
-        current = by_id[selected] if selected else (listed[0] if listed else None)
+        current = by_id[selected] if selected else (shown[0] if shown else None)
         detail = {}
         if current and current.archived:
             video = library.archive.get(current.id)
@@ -254,7 +288,6 @@ def register_pages(
             )[:3]
 
         tags = count_tags(found)
-        shown = listed[:limit]
         return show(
             "videos.html",
             status,
@@ -269,7 +302,8 @@ def register_pages(
             if search
             else {},
             total=len(listed),
-            more=link(anzahl=limit + PAGE_SIZE) if len(listed) > limit else None,
+            number=number,
+            pages=page_numbers(number, pages) if pages > 1 else [],
             tags=tags[:MAX_TAGS],
             suggestions=sorted(
                 {*TOPICS, *(name for entry in everything for name in entry.tags)}, key=str.casefold
