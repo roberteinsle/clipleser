@@ -111,7 +111,7 @@ _PATTERNS = {topic: _word_list(words) for topic, words in TOPICS.items()}
 
 
 def make_title(description: str, uploader: str | None) -> str:
-    """TikTok has no titles, so the first sentence of the description becomes one."""
+    """Most platforms have no titles, so the first sentence of the description becomes one."""
     for line in description.splitlines():
         # Hashtags at the end are left out, in the middle of a sentence they are words.
         text = re.sub(r"(?:\s*[#@][\w.]+)+\s*$", "", line).replace("#", "").strip()

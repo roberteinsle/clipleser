@@ -56,11 +56,13 @@ def fake_ytdlp(tmp_path, sample_video):
     script.write_text(
         f"""#!/bin/sh
 echo call >> {tmp_path}/calls
+echo "$@" > {tmp_path}/arguments
 if [ -f {tmp_path}/fail ]; then cat {tmp_path}/fail >&2; exit 1; fi
 while [ "$1" != "--output" ]; do shift; done
 folder=$(dirname "$2")
 cp {sample_video} "$folder/raw.mp4"
-echo '{{"description": "Ein Test", "uploader": "erika", "webpage_url": "https://x"}}' \
+echo '{{"description": "Ein Test", "uploader": "erika", "channel": "erika.muster",\
+ "title": "Der Titel", "webpage_url": "https://x"}}' \
   > "$folder/raw.info.json"
 """
     )

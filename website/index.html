@@ -6,13 +6,13 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#ffffff">
-<title>Clipleser: TikTok-Videos, lesbar für Claude</title>
-<meta name="description" content="Freier MCP-Server für den eigenen Server: Du schickst Claude einen TikTok-Link, Clipleser liefert Beschreibung, gesprochenen Text und Bilder mit Zeitangabe.">
+<title>Clipleser: Videos, lesbar für Claude</title>
+<meta name="description" content="Freier MCP-Server für den eigenen Server: Du schickst Claude einen Link von TikTok, Facebook, Instagram oder YouTube, Clipleser liefert Beschreibung, gesprochenen Text und Bilder mit Zeitangabe.">
 <link rel="canonical" href="https://clipleser.einsle.com/">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="de_DE">
 <meta property="og:url" content="https://clipleser.einsle.com/">
-<meta property="og:title" content="Clipleser: TikTok-Videos, lesbar für Claude">
+<meta property="og:title" content="Clipleser: Videos, lesbar für Claude">
 <meta property="og:description" content="Link in den Chat, Claude kennt Bild und Ton. Freie Software für den eigenen Server.">
 <meta property="og:image" content="https://clipleser.einsle.com/bilder/vorschau.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -28,7 +28,7 @@
   "@type": "SoftwareApplication",
   "name": "Clipleser",
   "url": "https://clipleser.einsle.com/",
-  "description": "Freier MCP-Server für den eigenen Server, der TikTok-Videos für Claude lesbar macht: Beschreibung, gesprochener Text und Bilder mit Zeitangabe.",
+  "description": "Freier MCP-Server für den eigenen Server, der Videos von TikTok, Facebook, Instagram und YouTube für Claude lesbar macht: Beschreibung, gesprochener Text und Bilder mit Zeitangabe.",
   "applicationCategory": "MultimediaApplication",
   "operatingSystem": "Docker",
   "inLanguage": "de",
@@ -61,9 +61,9 @@
 <main id="inhalt">
 <section class="hero">
   <div class="stage">
-    <h1>TikTok-Videos, <em>lesbar</em> für Claude.</h1>
+    <h1>Videos, <em>lesbar</em> für Claude.</h1>
     <div>
-      <p class="lead">Claude kann kein Video ansehen. Mit Clipleser schickst du einfach den Link, und Claude bekommt Beschreibung, gesprochenen Text und Bilder, jeweils mit Zeitangabe.</p>
+      <p class="lead">Claude kann kein Video ansehen. Mit Clipleser schickst du einfach den Link von TikTok, Facebook, Instagram oder YouTube, und Claude bekommt Beschreibung, gesprochenen Text und Bilder, jeweils mit Zeitangabe.</p>
       <p class="actions">
         <a class="button" href="https://github.com/roberteinsle/clipleser/wiki/Installation">Clipleser installieren</a>
       </p>
@@ -104,7 +104,7 @@
   <ol class="steps">
     <li>
       <h3>Link schicken</h3>
-      <p>In claude.ai oder Claude Code, mit deiner Frage dazu. Kurzlinks aus der TikTok-App und Foto-Beiträge gehen auch.</p>
+      <p>In claude.ai oder Claude Code, mit deiner Frage dazu. Links aus „Teilen“ und Foto-Beiträge von TikTok gehen auch.</p>
     </li>
     <li>
       <h3>Clipleser liest</h3>
@@ -119,7 +119,7 @@
 
 <section id="archiv">
   <h2 class="title">Was du einmal gelesen hast, findest du wieder</h2>
-  <p class="lead">Jedes Video bleibt in deinem Archiv, auch wenn es bei TikTok verschwindet. Gelöscht wird es nur von dir.</p>
+  <p class="lead">Jedes Video bleibt in deinem Archiv, auch wenn es im Netz verschwindet. Gelöscht wird es nur von dir.</p>
   <picture>
     <source media="(max-width: 899px)" srcset="bilder/video-handy.webp" width="780" height="1688">
     <img class="screen" src="bilder/archiv.webp" alt="Das Archiv: Liste der Videos mit Themen, daneben ein Video mit Bildern und gesprochenem Text" width="2560" height="1600" loading="lazy">
@@ -138,7 +138,7 @@
     <div><dt>Server</dt><dd>mit Coolify und 3 GB freiem RAM, ohne Grafikkarte</dd></div>
     <div><dt>Domain</dt><dd>bei Cloudflare, mit Zero Trust als Anmeldung</dd></div>
     <div><dt>Claude</dt><dd>claude.ai mit eigenem Connector oder Claude Code</dd></div>
-    <div><dt>Videos</dt><dd>nur TikTok, höchstens 15 Minuten und 300 MB</dd></div>
+    <div><dt>Videos</dt><dd>öffentlich, von TikTok, Facebook, Instagram und YouTube, höchstens 15 Minuten und 300 MB</dd></div>
   </dl>
 </section>
 
@@ -147,10 +147,10 @@
   <div class="faq">
     <details><summary>Was kostet es?</summary><p>Clipleser selbst nichts. Du brauchst einen eigenen Server, eine Domain und Zugang zu Claude.</p></details>
     <details><summary>Wer sieht meine Videos?</summary><p>Das Archiv liegt auf deinem Server hinter deiner Anmeldung bei Cloudflare. Beschreibung, Text und Bilder gehen nur an Claude, wenn du dort danach fragst. Die Spracherkennung läuft bei dir.</p></details>
-    <details><summary>Geht es auch mit YouTube oder Instagram?</summary><p>Nein, nur mit TikTok. Das Projekt bleibt bewusst klein.</p></details>
+    <details><summary>Welche Plattformen gehen?</summary><p>TikTok, Facebook, Instagram und YouTube. Videos, die eine Anmeldung verlangen, gehen nicht.</p></details>
     <details><summary>Wie genau ist der gesprochene Text?</summary><p>Für Zusammenfassungen reicht er gut. Namen und Fachbegriffe versteht die Spracherkennung manchmal falsch, ein größeres Modell ist einstellbar.</p></details>
     <details><summary>Wie lange dauert es?</summary><p>Kurze Videos meist deutlich unter einer Minute. Dauert es länger, holt Claude das Ergebnis danach ab.</p></details>
-    <details><summary>Darf ich jedes Video auswerten?</summary><p>Das liegt in deiner Verantwortung. Clipleser ist unabhängig und steht in keiner Verbindung zu TikTok oder Anthropic.</p></details>
+    <details><summary>Darf ich jedes Video auswerten?</summary><p>Das liegt in deiner Verantwortung. Clipleser ist unabhängig und steht in keiner Verbindung zu TikTok, Meta, YouTube oder Anthropic.</p></details>
   </div>
   <p><a href="https://github.com/roberteinsle/clipleser/wiki/Fragen-und-Antworten">Alle Fragen im Handbuch</a></p>
 </section>

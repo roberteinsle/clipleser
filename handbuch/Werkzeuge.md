@@ -4,11 +4,11 @@ Diese drei MCP-Werkzeuge stellt Clipleser bereit. Im Alltag brauchst du sie nich
 
 ## `video_lesen`
 
-Wertet einen TikTok-Beitrag aus oder liest ein Video aus dem Archiv.
+Wertet ein Video von TikTok, Facebook, Instagram oder YouTube aus oder liest ein Video aus dem Archiv.
 
 | Angabe | Pflicht | Bedeutung |
 |---|---|---|
-| `url` | ja | Link zu TikTok-Video oder Foto-Beitrag, auch Kurzlink, oder zu einem Video im eigenen Archiv |
+| `url` | ja | Link zum Video, auch Kurzlink, zu einem Foto-Beitrag von TikTok oder zu einem Video im eigenen Archiv |
 | `sprache` | nein | gesprochene Sprache als Kürzel, etwa `de` oder `en`. Leer: automatisch |
 | `modus` | nein | `sprache` (Standard) oder `bildschirm` |
 

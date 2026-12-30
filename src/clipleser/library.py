@@ -15,17 +15,18 @@ from clipleser.config import Settings
 from clipleser.errors import VideoError
 from clipleser.history import History
 from clipleser.media import MODES, Mode
+from clipleser.sources import ID_PATTERN
 from clipleser.tags import make_title
 
 logger = logging.getLogger(__name__)
 
 MAX_WAITING = 10
 UNEXPECTED = "Bei der Auswertung ist ein unerwarteter Fehler aufgetreten."
-_VIDEO_ID = re.compile(r"(\d{5,25})-(sprache|bildschirm)", re.ASCII)
+_VIDEO_ID = re.compile(rf"({ID_PATTERN})-(sprache|bildschirm)", re.ASCII)
 
 
-def make_video_id(tiktok_id: str, mode: Mode) -> str:
-    return f"{tiktok_id}-{mode}"
+def make_video_id(post_id: str, mode: Mode) -> str:
+    return f"{post_id}-{mode}"
 
 
 def parse_video_id(video_id: str) -> tuple[str, Mode]:
@@ -45,12 +46,12 @@ class Library:
         self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="video")
         self._jobs: dict[str, asyncio.Future[None]] = {}
 
-    def folder(self, tiktok_id: str) -> Path:
-        return self._settings.videos_dir / tiktok_id
+    def folder(self, post_id: str) -> Path:
+        return self._settings.videos_dir / post_id
 
     def is_ready(self, video_id: str) -> bool:
-        tiktok_id, mode = parse_video_id(video_id)
-        folder = self.folder(tiktok_id)
+        post_id, mode = parse_video_id(video_id)
+        folder = self.folder(post_id)
         return all(
             (folder / name).exists()
             for name in ("info.json", "transcript.json", f"{mode}/{media.FRAMES_FILE}")
@@ -58,8 +59,8 @@ class Library:
 
     def read(self, video_id: str) -> tuple[dict, dict, list[dict]]:
         """Return info, transcript and frames of a finished video."""
-        tiktok_id, mode = parse_video_id(video_id)
-        folder = self.folder(tiktok_id)
+        post_id, mode = parse_video_id(video_id)
+        folder = self.folder(post_id)
         try:
             info, transcript, frames = (
                 json.loads((folder / name).read_text(encoding="utf-8"))
@@ -71,9 +72,9 @@ class Library:
             ) from None
         return info, transcript, frames
 
-    def start(self, tiktok_id: str, mode: Mode, language: str | None) -> str:
+    def start(self, post_id: str, mode: Mode, language: str | None) -> str:
         """Queue the video unless it is already being processed. Finished steps are skipped."""
-        video_id = make_video_id(tiktok_id, mode)
+        video_id = make_video_id(post_id, mode)
         job = self._jobs.get(video_id)
         if job is None or job.done():
             if sum(not other.done() for other in self._jobs.values()) >= MAX_WAITING:
@@ -81,7 +82,7 @@ class Library:
             if not self.is_ready(video_id):
                 self.history.record(video_id, history.WAITING)
             loop = asyncio.get_running_loop()
-            job = loop.run_in_executor(self._executor, self._process, tiktok_id, mode, language)
+            job = loop.run_in_executor(self._executor, self._process, post_id, mode, language)
             # Without this, asyncio complains about errors nobody asked for.
             job.add_done_callback(lambda done: done.cancelled() or done.exception())
             self._jobs[video_id] = job
@@ -122,19 +123,19 @@ class Library:
         second = min(second, max(0.0, info["duration"] - 0.2))
         return await asyncio.to_thread(media.extract_large_frame, folder, second, max_bytes)
 
-    def delete(self, tiktok_id: str) -> None:
+    def delete(self, post_id: str) -> None:
         """Remove a video for good, or the entry of a failed one."""
-        video_ids = [make_video_id(tiktok_id, mode) for mode in MODES]
+        video_ids = [make_video_id(post_id, mode) for mode in MODES]
         if any(self.is_running(video_id) for video_id in video_ids):
             raise VideoError("Das Video wird gerade gelesen. Lösch es, sobald es fertig ist.")
-        self.archive.delete(tiktok_id)
+        self.archive.delete(post_id)
         self.history.forget(*video_ids)
         for video_id in video_ids:
             self._jobs.pop(video_id, None)
 
-    def _process(self, tiktok_id: str, mode: Mode, language: str | None) -> None:
-        folder = self.folder(tiktok_id)
-        video_id = make_video_id(tiktok_id, mode)
+    def _process(self, post_id: str, mode: Mode, language: str | None) -> None:
+        folder = self.folder(post_id)
+        video_id = make_video_id(post_id, mode)
         if not self.is_ready(video_id):
             self.history.record(video_id, history.RUNNING, percent=0)
         started = time.monotonic()
@@ -143,7 +144,7 @@ class Library:
             self.history.update(video_id, percent=percent)
 
         try:
-            media.download(tiktok_id, folder, self._settings)
+            media.download(post_id, folder, self._settings)
             info = json.loads((folder / "info.json").read_text(encoding="utf-8"))
             title = make_title(info["description"], info["uploader"])
             self.history.update(video_id, title=title, duration=info["duration"], percent=30)
@@ -154,19 +155,19 @@ class Library:
             self._transcriber.transcribe(
                 folder, language, info["has_audio"], lambda part: progress(45 + int(part * 54))
             )
-            self.archive.add(tiktok_id)
+            self.archive.add(post_id)
         except VideoError as error:
             self.history.record(video_id, history.FAILED, error=str(error))
             raise
         except Exception:
             self.history.record(video_id, history.FAILED, error=UNEXPECTED)
-            logger.exception("Processing %s failed", tiktok_id)
+            logger.exception("Processing %s failed", post_id)
             raise
         finally:
             if folder.exists() and not (folder / "info.json").exists():
                 shutil.rmtree(folder, ignore_errors=True)
         self.history.forget(video_id)
-        logger.info("Processed %s (%s) in %.0f s", tiktok_id, mode, time.monotonic() - started)
+        logger.info("Processed %s (%s) in %.0f s", post_id, mode, time.monotonic() - started)
 
     def _load_model(self) -> None:
         try:
@@ -180,10 +181,10 @@ class Library:
             if not (folder / "info.json").exists():
                 shutil.rmtree(folder, ignore_errors=True)
 
-    def _complete(self, tiktok_id: str) -> None:
+    def _complete(self, post_id: str) -> None:
         """Add images that a video from an older version does not have yet."""
-        folder = self.folder(tiktok_id)
-        video = self.archive.get(tiktok_id)
+        folder = self.folder(post_id)
+        video = self.archive.get(post_id)
         if video is None or not (video.photos or (folder / "video.mp4").exists()):
             return
         try:
@@ -192,7 +193,7 @@ class Library:
                 if (folder / mode).is_dir():
                     media.extract_frames(folder, mode, video.duration)
         except (VideoError, OSError):
-            logger.exception("Completing %s failed", tiktok_id)
+            logger.exception("Completing %s failed", post_id)
 
     async def run_maintenance(self) -> None:
         """Load the model ahead of the first video, then complete the archive in the background."""

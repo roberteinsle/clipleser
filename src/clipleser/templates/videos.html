@@ -15,10 +15,10 @@
 {% block content %}
 <main class="split{% if opened %} opened{% endif %}"{% if busy %} data-busy{% endif %}>
 <section class="side" aria-label="Archiv">
-  <h1>TikTok-Videos, <em>lesbar</em> für Claude.</h1>
+  <h1>Videos, <em>lesbar</em> für Claude.</h1>
   <form class="reader" method="post" action="/status" data-busy-label="Liest …">
-    <label class="hidden" for="url">TikTok-Link</label>
-    <input id="url" name="url" type="text" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="2000" required placeholder="https://www.tiktok.com/@…" value="{{ url }}"{% if error %} aria-invalid="true" aria-describedby="url-error"{% endif %}>
+    <label class="hidden" for="url">Link zum Video</label>
+    <input id="url" name="url" type="text" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="2000" required placeholder="TikTok, Facebook, Instagram, YouTube" value="{{ url }}"{% if error %} aria-invalid="true" aria-describedby="url-error"{% endif %}>
     <button class="primary">Lesen →</button>
   </form>
   {% if error %}<p class="error" id="url-error" role="alert">{{ error }}</p>{% endif %}
@@ -83,7 +83,7 @@
   {% elif tag %}
   <p class="empty">Kein Video mit diesem Tag.</p>
   {% else %}
-  <p class="empty">Noch keine Videos gelesen. Füg oben einen TikTok-Link ein.</p>
+  <p class="empty">Noch keine Videos gelesen. Füg oben einen Link ein.</p>
   {% endif %}
   </div>
 </section>
@@ -123,15 +123,15 @@
   <p class="state">{{ badge(current) }} {{ current.error }}</p>
   <div class="actions">
     <form method="post" action="/status" data-busy-label="Liest …">
-      <input type="hidden" name="url" value="https://www.tiktok.com/@_/video/{{ current.id }}">
+      <input type="hidden" name="url" value="{{ current.source.url(current.id) }}">
       <button>Erneut lesen</button>
     </form>
-    <a class="button" href="https://www.tiktok.com/@_/video/{{ current.id }}" rel="noreferrer" target="_blank">Bei TikTok prüfen</a>
+    <a class="button" href="{{ current.source.url(current.id) }}" rel="noreferrer" target="_blank">Bei {{ current.source.name }} prüfen</a>
   </div>
   {% endif %}
   {% if detail %}
   {% if detail.video.description %}<p class="description">{{ marked(detail.video.description) }}</p>{% endif %}
-  <p class="source"><a href="{{ detail.video.url }}" rel="noreferrer" target="_blank">{% if detail.video.uploader %}@{{ detail.video.uploader }} {% endif %}bei TikTok ↗</a>{% if detail.video.published %}<span class="meta"> · veröffentlicht {{ detail.video.published | date }}</span>{% endif %}</p>
+  <p class="source"><a href="{{ detail.video.url }}" rel="noreferrer" target="_blank">{% if detail.video.uploader %}{{ detail.video.account }} {% endif %}bei {{ detail.video.source.name }} ↗</a>{% if detail.video.published %}<span class="meta"> · veröffentlicht {{ detail.video.published | date }}</span>{% endif %}</p>
   {% if detail.video.tags %}
   <form class="tags" method="post" action="{{ link('/status/' ~ current.id ~ '/tags') }}">
     {% for name in detail.video.tags %}<span class="tag"><a href="{{ link(tag=name, anzahl=50) }}">{{ name }}</a><button name="entfernen" value="{{ name }}" aria-label="Tag {{ name }} entfernen" title="Tag entfernen">×</button></span>{% endfor %}

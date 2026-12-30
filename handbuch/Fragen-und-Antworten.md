@@ -6,11 +6,11 @@ Nichts, es ist freie Software. Du brauchst einen eigenen Server, eine Domain und
 **Kann ich deine Installation mitbenutzen?**
 Nein. Jeder betreibt seine eigene.
 
-**Geht es auch mit YouTube oder Instagram?**
-Nein, nur TikTok. Das ist eine bewusste Entscheidung, damit das Projekt klein bleibt.
+**Welche Plattformen gehen?**
+TikTok, Facebook, Instagram und YouTube, jeweils nur öffentliche Videos. Weitere sind nicht geplant, damit das Projekt klein bleibt.
 
 **Brauche ich einen API-Schlüssel?**
-Nein. Die Spracherkennung läuft auf deinem Server, und Claude nutzt du über dein vorhandenes Konto.
+Nein, auch nicht für YouTube oder Facebook. Deren offizielle Schnittstellen geben das Video selbst nicht heraus. Die Spracherkennung läuft auf deinem Server, und Claude nutzt du über dein vorhandenes Konto.
 
 **Brauche ich eine Grafikkarte?**
 Nein. Die Spracherkennung läuft auf dem Prozessor.

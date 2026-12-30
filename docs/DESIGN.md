@@ -7,7 +7,7 @@ So sieht die Weboberfläche von Clipleser aus. Die Werte stehen als CSS-Variable
 1. **Schwarz-weiß trägt alles.** Blau ist der einzige Akzent und erscheint selten: Zeitstempel, Links, ausgewähltes Element, ein Wort im Titel.
 2. **Werkzeug, kein Werbeprodukt.** Klare Linien, viel Weiß, keine Schatten, keine Verläufe, keine Illustrationen.
 3. **Mono für Maschinendaten.** Zeitstempel, Dauer, IDs, Links, Status-Zeilen und Buttons stehen in JetBrains Mono, menschliche Inhalte (Titel, Beschreibung, gesprochener Text) in Inter.
-4. **Keine TikTok-Farben.** Kein Cyan, kein Pink-Rot, kein TikTok-Logo.
+4. **Keine Farben der Plattformen.** Kein Cyan, kein Pink-Rot, keine Logos von TikTok, Facebook, Instagram oder YouTube.
 
 ## Farben
 

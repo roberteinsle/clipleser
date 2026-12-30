@@ -1,7 +1,7 @@
 [project]
 name = "clipleser"
 version = "0.0.0"
-description = "MCP server that makes TikTok videos readable for Claude"
+description = "MCP server that makes videos from TikTok, Facebook, Instagram and YouTube readable for Claude"
 license = "AGPL-3.0-only"
 requires-python = ">=3.13,<3.14"
 dependencies = [
@@ -19,7 +19,8 @@ dependencies = [
 [dependency-groups]
 # Lives in its own environment in the image, because it updates itself at every start.
 downloader = [
-    "yt-dlp[curl-cffi,default]>=2026.12.12",
+    # YouTube needs a JavaScript runtime, Deno.
+    "yt-dlp[curl-cffi,default,deno]>=2026.12.12",
 ]
 dev = [
     {include-group = "downloader"},

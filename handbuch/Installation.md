@@ -11,9 +11,9 @@ Clipleser läuft als fertiges Docker-Image, ohne Datenbank. Diese Anleitung besc
 
 Cloudflare Access ist Pflicht: Es ist die Anmeldung für die Weboberfläche und für neue Verbindungen. Ohne die Angaben dazu startet Clipleser nicht.
 
-## Vorab prüfen: Lässt TikTok deinen Server zu?
+## Vorab prüfen: Lassen die Plattformen deinen Server zu?
 
-TikTok sperrt manche Rechenzentren. Dieser Befehl lädt auf dem Server ein öffentliches Video zur Probe:
+TikTok und YouTube sperren manche Rechenzentren. Dieser Befehl lädt auf dem Server ein öffentliches TikTok-Video zur Probe:
 
 ```bash
 docker run --rm python:3.13-slim sh -c \

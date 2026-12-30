@@ -35,7 +35,7 @@ class PhotoPost:
     photos: list[list[str]]
 
 
-def find_post(folder: Path, tiktok_id: str) -> PhotoPost | None:
+def find_post(folder: Path, post_id: str) -> PhotoPost | None:
     """Read the pages yt-dlp saved. None for videos and for pages without usable data."""
     for page in sorted(folder.glob("*.dump")):
         match = _DATA.search(page.read_text(encoding="utf-8", errors="replace"))
@@ -45,7 +45,7 @@ def find_post(folder: Path, tiktok_id: str) -> PhotoPost | None:
             scopes = json.loads(match[1])["__DEFAULT_SCOPE__"]
             detail = next(scopes[name] for name in _SCOPES if name in scopes)
             item = detail["itemInfo"]["itemStruct"]
-            if str(item["id"]) != tiktok_id or not item.get("imagePost"):
+            if str(item["id"]) != post_id or not item.get("imagePost"):
                 continue
             post = item["imagePost"]
             title = (post.get("title") or "").strip()
@@ -60,7 +60,7 @@ def find_post(folder: Path, tiktok_id: str) -> PhotoPost | None:
                 photos=[image["imageURL"]["urlList"] for image in post["images"]],
             )
         except (ValueError, KeyError, TypeError, AttributeError, StopIteration):
-            logger.warning("The page of %s has an unknown structure", tiktok_id)
+            logger.warning("The page of %s has an unknown structure", post_id)
     return None
 
 

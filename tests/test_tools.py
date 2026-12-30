@@ -8,7 +8,7 @@ from conftest import ACCESS, PUBLIC_URL
 from PIL import Image
 from test_oauth import sign_in
 
-from clipleser import media, tools
+from clipleser import media, render, tools
 
 URL = "https://www.tiktok.com/@erika/video/7106594312292453675"
 ID = "7106594312292453675-sprache"
@@ -63,6 +63,65 @@ def test_reads_video(call):
     assert [image.width for image in images(result)] == [480, 480]
     red, _, blue = images(result)[1].getpixel((200, 200))
     assert blue > 200 > red
+
+
+@pytest.mark.parametrize(
+    ("url", "address", "extractors", "expected"),
+    [
+        (
+            "https://www.facebook.com/reel/1618496369744452/",
+            "https://www.facebook.com/reel/1618496369744452",
+            "facebook,facebook:reel",
+            ["video_id: fb-1618496369744452-sprache", "Quelle: Facebook", "Titel: Ein Test"],
+        ),
+        (
+            "https://www.instagram.com/reel/CDUMkliABpa/",
+            "https://www.instagram.com/p/CDUMkliABpa/",
+            "Instagram",
+            ["video_id: ig-CDUMkliABpa-sprache", "Konto: erika.muster", "Quelle: Instagram"],
+        ),
+        (
+            "https://youtu.be/jNQXAC9IVRw",
+            "https://www.youtube.com/watch?v=jNQXAC9IVRw",
+            "youtube",
+            ["video_id: yt-jNQXAC9IVRw-sprache", "Quelle: YouTube", "Titel: Der Titel", "Ein Test"],
+        ),
+    ],
+)
+def test_reads_other_platforms(web, call, tmp_path, url, address, extractors, expected):
+    result = call("video_lesen", url=url)
+
+    text = texts(result)
+    assert not result.get("isError"), text
+    assert all(part in text for part in [*expected, f"Link: {address}", "[0:01] Hallo Welt"])
+    arguments = (tmp_path / "arguments").read_text().strip()
+    assert arguments.endswith(f"-- {address}")
+    assert f"--use-extractors {extractors} " in arguments
+    video_id = expected[0].removeprefix("video_id: ")
+    assert len(images(call("video_seite", video_id=video_id))) == 2
+    path = "/status/" + video_id.removesuffix("-sprache")
+    name = expected[-1] if "Quelle" in expected[-1] else expected[1]
+    assert f"bei {name.removeprefix('Quelle: ')} ↗" in web.get(path, headers=ACCESS).text
+    assert web.get(path + "/video", headers=ACCESS).status_code == 200
+
+
+@pytest.mark.parametrize(
+    ("message", "expected"),
+    [
+        ("ERROR: Sign in to confirm you're not a bot", "YouTube hält den Server für einen Bot"),
+        ("ERROR: Sign in to confirm your age", "YouTube zeigt dieses Video nur angemeldeten"),
+        ("ERROR: Video unavailable", "YouTube meldet: Video nicht verfügbar"),
+        ("ERROR: something new", "YouTube hat den Download abgelehnt"),
+        ("x does not pass filter (duration<=?900 & !is_live), skipping", "läuft gerade live"),
+    ],
+)
+def test_failed_download_names_the_platform(web, call, tmp_path, message, expected):
+    (tmp_path / "fail").write_text(message)
+
+    assert expected in texts(call("video_lesen", url="https://youtu.be/jNQXAC9IVRw"))
+    detail = web.get("/status/yt-jNQXAC9IVRw", headers=ACCESS).text
+    assert "Bei YouTube prüfen" in detail
+    assert 'value="https://www.youtube.com/watch?v=jNQXAC9IVRw"' in detail
 
 
 def test_screen_mode_reuses_download(call, tmp_path):
@@ -207,6 +266,13 @@ def test_first_page_says_what_is_missing():
     assert "8 von 20 Bildern" in note
     assert f'video_seite(video_id="{ID}", seite=N) mit N von 2 bis 3' in note
     assert "alle Bilder" in tools.page_note(ID, 1, [4])
+
+
+def test_publication_date():
+    assert media._published({"timestamp": 5, "upload_date": "20261015"}) == 5
+    day = media._published({"timestamp": None, "upload_date": "20261015"})
+    assert render.date(day) == "15.10.2026"
+    assert media._published({}) is None
 
 
 def test_detailed_frame_is_compressed_until_it_fits(tmp_path):

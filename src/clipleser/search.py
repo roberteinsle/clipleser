@@ -122,7 +122,7 @@ class Index:
 
     def add(
         self,
-        tiktok_id: str,
+        post_id: str,
         title: str,
         description: str,
         account: str,
@@ -133,7 +133,7 @@ class Index:
         fields = {
             "title": words(title),
             "tags": words(" ".join(tags)),
-            "account": words(f"{account} {tiktok_id}"),
+            "account": words(f"{account} {post_id}"),
             "description": words(description),
             "spoken": words(spoken),
         }
@@ -144,21 +144,21 @@ class Index:
             texts=[f" {' '.join(found)} " for found in fields.values()],
         )
         with self._lock:
-            self._remove(tiktok_id)
-            self._documents[tiktok_id] = document
+            self._remove(post_id)
+            self._documents[post_id] = document
             for word in set().union(*fields.values()):
-                self._vocabulary.setdefault(word, set()).add(tiktok_id)
+                self._vocabulary.setdefault(word, set()).add(post_id)
 
-    def remove(self, tiktok_id: str) -> None:
+    def remove(self, post_id: str) -> None:
         with self._lock:
-            self._remove(tiktok_id)
+            self._remove(post_id)
 
-    def _remove(self, tiktok_id: str) -> None:
-        document = self._documents.pop(tiktok_id, None)
+    def _remove(self, post_id: str) -> None:
+        document = self._documents.pop(post_id, None)
         if document is None:
             return
         for word in set().union(*document.counts.values()):
-            self._vocabulary[word].discard(tiktok_id)
+            self._vocabulary[word].discard(post_id)
             if not self._vocabulary[word]:
                 del self._vocabulary[word]
 
@@ -183,17 +183,17 @@ class Index:
                 set().union(*(self._vocabulary.get(word, ()) for word in term)) for term in terms
             ]
             candidates = {
-                tiktok_id
-                for tiktok_id in set().union(*found)
+                post_id
+                for post_id in set().union(*found)
                 if all(
-                    any(phrase in text for text in self._documents[tiktok_id].texts)
+                    any(phrase in text for text in self._documents[post_id].texts)
                     for phrase in wanted
                 )
             }
             full = {i for i in candidates if all(i in ids for ids in found)}
             scores = {
-                tiktok_id: self._score(self._documents[tiktok_id], terms, found, loose)
-                for tiktok_id in full or candidates
+                post_id: self._score(self._documents[post_id], terms, found, loose)
+                for post_id in full or candidates
             }
         return Result(scores, bool(full) or not candidates, [frozenset(term) for term in terms])
 
@@ -258,9 +258,9 @@ class Index:
             total *= 1.5
         return total * matched / len(terms)
 
-    def snippets(self, tiktok_id: str, result: Result) -> list[Snippet]:
+    def snippets(self, post_id: str, result: Result) -> list[Snippet]:
         """The places that show best why a video was found."""
-        document = self._documents.get(tiktok_id)
+        document = self._documents.get(post_id)
         if document is None:
             return []
         rated = []

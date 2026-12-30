@@ -9,6 +9,7 @@ import time
 import wave
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
 from uuid import uuid4
@@ -18,6 +19,7 @@ import numpy as np
 from clipleser.config import Settings
 from clipleser.errors import VideoError
 from clipleser.photos import download_photos, find_post, stored_photos
+from clipleser.sources import TIKTOK, Source, source_of
 
 logger = logging.getLogger(__name__)
 
@@ -101,7 +103,7 @@ def write_json(path: Path, data: object) -> None:
     temporary.replace(path)
 
 
-def download(tiktok_id: str, folder: Path, settings: Settings) -> None:
+def download(post_id: str, folder: Path, settings: Settings) -> None:
     """Create info.json in the folder, and video.mp4 or the photos of a photo post."""
     if (folder / "info.json").exists():
         return
@@ -110,19 +112,24 @@ def download(tiktok_id: str, folder: Path, settings: Settings) -> None:
             f"Auf dem Server sind weniger als {settings.min_free_gb} GB frei. "
             "Lösch zuerst alte Videos aus dem Archiv."
         )
+    source = source_of(post_id)
     folder.mkdir(parents=True, exist_ok=True)
     limit = settings.max_filesize_mb
     command = [
         settings.ytdlp_bin,
         "--ignore-config",
         "--no-playlist",
+        # An Instagram post can hold several videos. Only the first one is read.
+        "--playlist-items",
+        "1",
+        "--no-write-playlist-metafiles",
         "--no-progress",
         "--no-cache-dir",
         "--force-overwrites",
         "--use-extractors",
-        "TikTok",
+        source.extractors,
         "--match-filters",
-        f"duration<=?{settings.max_duration_seconds}",
+        f"duration<=?{settings.max_duration_seconds} & !is_live",
         "--max-filesize",
         f"{limit}M",
         "--format-sort",
@@ -133,18 +140,18 @@ def download(tiktok_id: str, folder: Path, settings: Settings) -> None:
         "20",
         "--write-info-json",
         # The page tells whether this is a photo post. It is saved in the working directory.
-        "--write-pages",
+        *(["--write-pages"] if source is TIKTOK else []),
         "--output",
         str(folder.resolve() / "raw.%(ext)s"),
         "--",
-        f"https://www.tiktok.com/@_/video/{tiktok_id}",
+        source.url(post_id),
     ]
     try:
         result = _run(command, DOWNLOAD_TIMEOUT, folder)
     except subprocess.TimeoutExpired:
         raise VideoError("Der Download hat zu lange gedauert.") from None
 
-    post = find_post(folder, tiktok_id)
+    post = find_post(folder, post_id)
     for page in folder.glob("*.dump"):
         page.unlink()
     if post:
@@ -155,8 +162,8 @@ def download(tiktok_id: str, folder: Path, settings: Settings) -> None:
         write_json(
             folder / "info.json",
             {
-                "id": tiktok_id,
-                "url": f"https://www.tiktok.com/@{post.uploader or '_'}/photo/{tiktok_id}",
+                "id": post_id,
+                "url": f"https://www.tiktok.com/@{post.uploader or '_'}/photo/{post_id}",
                 "uploader": post.uploader,
                 "description": post.description,
                 "timestamp": post.timestamp,
@@ -172,13 +179,13 @@ def download(tiktok_id: str, folder: Path, settings: Settings) -> None:
     output = result.stdout + result.stderr
     if "does not pass filter" in output:
         minutes = settings.max_duration_seconds // 60
-        raise VideoError(f"Das Video ist länger als {minutes} Minuten.")
+        raise VideoError(f"Das Video ist länger als {minutes} Minuten oder läuft gerade live.")
     if "larger than max-filesize" in output:
         raise VideoError(f"Das Video ist größer als {limit} MB.")
     video = folder / "raw.mp4"
     if result.returncode != 0 or not video.exists():
-        logger.error("yt-dlp failed for %s: %s", tiktok_id, output[-2000:])
-        raise VideoError(_download_error(output))
+        logger.error("yt-dlp failed for %s: %s", post_id, output[-2000:])
+        raise VideoError(_download_error(output, source))
     if video.stat().st_size > limit * 1024 * 1024:
         raise VideoError(f"Das Video ist größer als {limit} MB.")
 
@@ -191,11 +198,11 @@ def download(tiktok_id: str, folder: Path, settings: Settings) -> None:
     write_json(
         folder / "info.json",
         {
-            "id": tiktok_id,
-            "url": raw.get("webpage_url"),
-            "uploader": raw.get("uploader"),
-            "description": raw.get("description") or raw.get("title") or "",
-            "timestamp": raw.get("timestamp"),
+            "id": post_id,
+            "url": raw.get("webpage_url") if source is TIKTOK else source.url(post_id),
+            "uploader": raw.get(source.account_field) or raw.get("uploader"),
+            "description": _description(raw, source),
+            "timestamp": _published(raw),
             "duration": duration,
             "has_audio": has_audio,
             "added": time.time(),
@@ -203,20 +210,45 @@ def download(tiktok_id: str, folder: Path, settings: Settings) -> None:
     )
 
 
-def _download_error(output: str) -> str:
+def _description(raw: dict, source: Source) -> str:
+    title, description = ((raw.get(name) or "").strip() for name in ("title", "description"))
+    if source.has_titles and title and not description.startswith(title):
+        return f"{title}\n\n{description}".strip()
+    return description or title
+
+
+def _published(raw: dict) -> float | None:
+    """YouTube often names only the day. Noon keeps it the same day in Germany."""
+    if raw.get("timestamp") or not raw.get("upload_date"):
+        return raw.get("timestamp")
+    day = datetime.strptime(raw["upload_date"], "%Y%m%d")
+    return day.replace(hour=12, tzinfo=UTC).timestamp()
+
+
+def _download_error(output: str, source: Source) -> str:
     lowered = output.lower()
-    if "log in" in lowered or "login" in lowered or "private" in lowered:
-        return "TikTok zeigt dieses Video nur angemeldeten Nutzern. Clipleser kommt nicht heran."
+    if "not a bot" in lowered:
+        return (
+            f"{source.name} hält den Server für einen Bot und verlangt eine Anmeldung. "
+            "Versuch es später erneut."
+        )
+    if "no video in this post" in lowered:
+        return "Der Beitrag enthält kein Video, vermutlich sind es Fotos."
+    if re.search(r"log in|login|logged[ -]in|sign in|private|registered users", lowered):
+        return (
+            f"{source.name} zeigt dieses Video nur angemeldeten Nutzern. "
+            "Clipleser kommt nicht heran."
+        )
     if "ip address is blocked" in lowered:
-        return "TikTok blockiert den Server für dieses Video."
+        return f"{source.name} blockiert den Server für dieses Video."
     # "Requested format is not available" is a yt-dlp problem, not a missing video.
     missing = "not available" in lowered or "unavailable" in lowered
     if missing and "requested format" not in lowered:
         code = re.search(r"status code (\d+)", lowered)
-        reason = f" (TikTok-Code {code[1]})" if code else ""
-        return f"TikTok meldet: Video nicht verfügbar{reason}. Vielleicht wurde es gelöscht."
+        reason = f" (TikTok-Code {code[1]})" if code and source is TIKTOK else ""
+        return f"{source.name} meldet: Video nicht verfügbar{reason}. Vielleicht wurde es gelöscht."
     return (
-        "TikTok hat den Download abgelehnt. Hilft ein zweiter Versuch nicht, "
+        f"{source.name} hat den Download abgelehnt. Hilft ein zweiter Versuch nicht, "
         "den Container neu starten: Das aktualisiert yt-dlp."
     )
 
