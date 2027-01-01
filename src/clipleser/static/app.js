@@ -49,6 +49,10 @@ async function load(address) {
   return () => {
     const main = document.querySelector("main");
     const next = page.querySelector("main");
+    // A failed save stays announced while the page refreshes itself.
+    for (const message of document.querySelectorAll("[id^=not-saved]:not([hidden])")) {
+      page.getElementById(message.id)?.removeAttribute("hidden");
+    }
     for (const id of ["list", "detail"]) {
       const [old, fresh] = [document.getElementById(id), page.getElementById(id)];
       if (old.innerHTML !== fresh.innerHTML) old.innerHTML = fresh.innerHTML;
@@ -65,16 +69,25 @@ document.addEventListener("submit", async (event) => {
   event.preventDefault();
   const { submitter } = event;
   const address = location.href;
+  const message = form.dataset.inPlace;
+  document.getElementById(message).hidden = true;
   try {
     const body = new URLSearchParams(new FormData(form, submitter));
     const response = await fetch(form.action, { method: "POST", body });
-    const show = response.ok && (await load(address));
-    if (!show) throw new Error("not saved");
+    if (!response.ok) throw new Error("not saved");
+  } catch {
+    // Looked up again: the page may have refreshed itself in the meantime.
+    document.getElementById(message)?.removeAttribute("hidden");
+    return;
+  }
+  try {
+    const show = await load(address);
+    if (!show) throw new Error("not loaded");
     if (address !== location.href) return;
     show();
     document.getElementById(submitter.id)?.focus({ preventScroll: true });
   } catch {
-    // The page then shows what is really stored, or that the server cannot be reached.
+    // It is saved, only the new state could not be fetched.
     location.reload();
   }
 });

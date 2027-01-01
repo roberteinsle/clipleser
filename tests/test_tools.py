@@ -140,7 +140,7 @@ def test_second_call_is_answered_from_disk(call, tmp_path):
 def test_archive_link_gives_everything_stored(web, call, tmp_path):
     call("video_lesen", url=URL)
     form = {"tag": "Landingpage"}
-    web.post(ARCHIVE_URL + "/tags", data=form, headers={**ACCESS, "origin": PUBLIC_URL})
+    web.post(ARCHIVE_URL, data=form, headers={**ACCESS, "origin": PUBLIC_URL})
 
     result = call("video_lesen", url=ARCHIVE_URL + "?tag=Landingpage")
 

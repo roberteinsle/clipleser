@@ -150,7 +150,7 @@ def test_search_page(open_web, settings):  # noqa: F811
 def test_search_follows_changes(open_web, settings):  # noqa: F811
     store(settings, TIKTOK_ID, "Vögel füttern")
     web = open_web()
-    web.post(DETAIL + "/tags", data={"tag": "Geschenkidee"}, headers=FORM)
+    web.post(DETAIL, data={"tag": "Geschenkidee"}, headers=FORM)
     assert "1 Treffer" in page(web, "/status?suche=geschenk")
 
     web.post(DETAIL + "/loeschen", headers=FORM)

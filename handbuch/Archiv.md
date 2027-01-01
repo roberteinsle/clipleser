@@ -21,7 +21,7 @@ Text, der nur im Bild zu sehen ist, findet die Suche nicht.
 Clipleser vergibt höchstens zwei Themen wie „Garten“ oder „Programmieren“ und übernimmt bis zu fünf Hashtags. Füllwörter wie `#fyp` lässt es weg.
 
 - **Filtern:** auf einen Tag klicken, noch einmal klicken hebt den Filter auf.
-- **Eigene Tags:** beim Video unter „Eigener Tag“ eintragen, mehrere mit Komma getrennt. Möglich sind 20 je Video.
+- **Eigene Tags:** beim Video unter „Eigener Tag“ eintragen, mehrere mit Komma getrennt. Möglich sind 20 je Video mit höchstens 40 Zeichen. Passt etwas nicht, steht der Grund unter dem Feld und deine Eingabe bleibt stehen.
 - **Entfernen:** mit dem Kreuz am Tag. Das bleibt auch nach Updates so.
 
 Die Liste lässt sich nach Datum oder nach Thema sortieren.
@@ -33,6 +33,8 @@ Offene Videos stehen auf jeder Seite, egal wie alt sie sind. Dazu zählen auch V
 ## Videos abhaken
 
 Hast du ein Video verarbeitet, drück beim Video oben auf **✓ Abhaken**. In der Liste ist es dann leicht grün hinterlegt und heißt „Erledigt“, alle anderen gelesenen Videos heißen „Offen“. Ein Klick auf **✓ Erledigt** nimmt den Haken wieder weg. Ein älteres Video kann nach dem Abhaken auf eine [spätere Seite](#seiten) rutschen.
+
+Steht unter den Knöpfen „Nicht gespeichert, bitte noch mal“, ist der Haken nicht angekommen. Hilft auch ein zweiter Versuch nicht, lade die Seite neu. Vielleicht ist die Cloudflare-Anmeldung abgelaufen.
 
 ## Ein Video
 

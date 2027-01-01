@@ -139,6 +139,13 @@ h2.dialog-title {
 
 /* Buttons and fields */
 
+.label {
+  display: block;
+  width: fit-content;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+
 button,
 .button {
   display: inline-flex;
@@ -218,7 +225,8 @@ button:disabled {
   opacity: 1;
 }
 
-.reader input[aria-invalid] {
+.reader input[aria-invalid],
+.new-tag input[aria-invalid] {
   border-color: var(--color-err);
 }
 
@@ -372,7 +380,7 @@ mark {
   padding-inline: 36px;
 }
 
-.side .reader {
+.side .label {
   margin-top: 20px;
 }
 
@@ -449,6 +457,14 @@ span.tag {
   display: flex;
   gap: 8px;
   max-width: 420px;
+}
+
+.detail > .label {
+  margin-top: 16px;
+  scroll-margin-top: 16px;
+}
+
+.detail > .error {
   margin-top: 8px;
 }
 
@@ -671,6 +687,12 @@ span.tag {
 
 .detail-head .actions {
   flex: none;
+}
+
+/* A line of its own that does not widen the row of buttons. */
+.actions .error {
+  width: 0;
+  min-width: 100%;
 }
 
 .detail-head .meta {
