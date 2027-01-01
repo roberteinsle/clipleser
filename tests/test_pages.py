@@ -419,7 +419,7 @@ def test_history_stays_small_and_survives_damage(tmp_path):
 
 
 def change_tags(web, **data):
-    return web.post(DETAIL + "/tags?tag=Tiere", data=data, headers=FORM)
+    return web.post(DETAIL + "?tag=Tiere", data=data, headers=FORM)
 
 
 def tags_of(web):
@@ -468,9 +468,25 @@ def test_tags_are_checked(open_web, settings):
     assert tags_of(web) == ([], [], [])
     change_tags(web, tag="<script>")
     assert "&lt;script&gt;" in page(web, DETAIL)
-    assert web.post("/status/99999/tags", data={"tag": "x"}, headers=FORM).status_code == 404
-    assert web.post(DETAIL + "/tags", data={"tag": "x"}, headers=ACCESS).status_code == 403
-    assert web.post(DETAIL + "/tags", data={"tag": "x"}).status_code == 403
+    assert web.post("/status/99999", data={"tag": "x"}, headers=FORM).status_code == 404
+    assert web.post(DETAIL, data={"tag": "x"}, headers=ACCESS).status_code == 403
+    assert web.post(DETAIL, data={"tag": "x"}).status_code == 403
+
+
+def test_wrong_tag_stays_in_the_field(open_web, settings):
+    store(settings, TIKTOK_ID)
+    web = open_web()
+
+    response = change_tags(web, tag='"><b>' + "x" * 41)
+
+    assert response.status_code == 400
+    assert 'aria-describedby="tag-error"' in response.text
+    assert 'id="tag-error" role="alert">Ein Tag darf höchstens 40 Zeichen' in response.text
+    assert f'value="&#34;&gt;&lt;b&gt;{"x" * 41}"' in response.text
+    # The video and the filter of the list are still there.
+    assert "Ein Test" in response.text
+    assert f'action="{DETAIL}?tag=Tiere#own-tag"' in response.text
+    assert "tag-error" not in page(web, DETAIL)
 
 
 def set_done(web, value, headers=FORM, path=DETAIL):

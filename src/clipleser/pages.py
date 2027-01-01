@@ -224,6 +224,8 @@ def register_pages(
         status: int = 200,
         url: str = "",
         error: str | None = None,
+        new_tag: str = "",
+        tag_error: str | None = None,
     ) -> Response:
         query = request.query_params
         tag = query.get("tag", "")
@@ -318,6 +320,8 @@ def register_pages(
             busy=any(entry.is_busy for entry in everything),
             url=url,
             error=error,
+            new_tag=new_tag,
+            tag_error=tag_error,
             detail=detail,
         )
 
@@ -410,21 +414,21 @@ def register_pages(
         query = f"?{request.url.query}" if request.url.query else ""
         return RedirectResponse(f"{STATUS_PATH}/{request.path_params['id']}{query}", 303)
 
-    @route("/{id}/tags", "POST")
+    # Same address as the video, so that it stays valid when the page comes back with an error.
+    @route("/{id}", "POST")
     async def change_tags(request: Request) -> Response:
         post_id = request.path_params["id"]
         if library.archive.get(post_id) is None:
             return not_found()
         form = await request.form(max_files=0, max_fields=5)
+        new_tag = str(form.get("tag", ""))
         try:
             if "entfernen" in form:
                 library.archive.remove_tag(post_id, str(form["entfernen"]))
             else:
-                library.archive.add_tags(post_id, str(form.get("tag", "")))
+                library.archive.add_tags(post_id, new_tag)
         except VideoError as error:
-            return show(
-                "message.html", 400, section="videos", title="Nicht gespeichert", text=str(error)
-            )
+            return videos(request, post_id, status=400, new_tag=new_tag[:200], tag_error=str(error))
         return back_to_video(request)
 
     @route("/{id}/erledigt", "POST")

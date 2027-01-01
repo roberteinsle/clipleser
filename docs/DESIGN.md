@@ -43,6 +43,7 @@ Selbst gehostet aus den `@fontsource`-Paketen in `static/fonts/`, Lizenz OFL.
 | Titel in Liste | Inter | 14 px | 600 | einzeilig mit Auslassungspunkten |
 | Transkript | Inter | 15 px / 1,5 | 400 | – |
 | Beschreibung | Inter | 14 px / 1,5 | 400 | `ink-soft` |
+| Feld-Beschriftung | Inter | 14 px / 1,5 | 600 | steht sichtbar über dem Feld |
 | Navigation | Inter | 14 px | 400, aktiv 600 | aktiv `ink`, sonst `muted` |
 | Buttons | JetBrains Mono | 12 px | 600 | Versalien, +0,06 em |
 | Abschnitts-Label | JetBrains Mono | 11 px | 400 | Versalien, +0,08 em, `muted` |
