@@ -596,3 +596,16 @@ def test_tick_off_is_protected(open_web, settings):
     assert set_done(web, "ja", headers={"origin": PUBLIC_URL}).status_code == 403
     assert set_done(web, "ja", path="/status/99999").status_code == 404
     assert "✓ Erledigt" not in page(web)
+
+
+def test_buttons_say_what_is_running(open_web, settings):
+    store(settings, TIKTOK_ID)
+    web = open_web()
+    sign_in(web)
+
+    for path in ("/status", DETAIL, "/status/zugaenge"):
+        submits = re.findall(r"<button(?![^>]*type=.button)[^>]*>", page(web, path))
+        # The crosses at the tags only have room for a symbol, they are locked without words.
+        silent = [b for b in submits if "data-busy-label" not in b and "entfernen" not in b]
+        assert submits
+        assert not silent

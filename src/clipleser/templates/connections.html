@@ -22,7 +22,7 @@
         <form method="post" action="/status/zugaenge" class="actions">
           <input type="hidden" name="zugang" value="{{ connection.client_id }}">
           <button type="button" data-close>Abbrechen</button>
-          <button class="danger">Zugang trennen</button>
+          <button class="danger" data-busy-label="Trennt …">Zugang trennen</button>
         </form>
       </dialog>
     </li>

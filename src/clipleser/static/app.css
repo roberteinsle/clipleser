@@ -193,7 +193,13 @@ button.done {
 }
 
 button:disabled {
+  opacity: 0.6;
   cursor: progress;
+}
+
+/* Still the results of the previous search */
+[data-searching] {
+  opacity: 0.6;
 }
 
 .actions {

@@ -54,6 +54,7 @@ Selbst gehostet aus den `@fontsource`-Paketen in `static/fonts/`, Lizenz OFL.
 
 - Radius: Buttons und Felder 6 px, Karten 8 px, Badges als Pille. Rahmen immer 1 px.
 - Raster 4 px, Seitenrand 28–36 px, 16 px zwischen Listeneinträgen, Kopfzeile 64 px.
+- Beim Senden sind die Knöpfe des Formulars gesperrt und blasser, der gedrückte sagt, was läuft („Löscht …“). Dauert eine Suche länger als 150 ms, heißt der Knopf „Sucht …“ und die alte Liste wird blasser. Keine Platzhalter-Flächen und keine Ladeseite: Die Seiten kommen fertig vom Server.
 - Keine Animation außer 150 ms für Hover und Fokus.
 - Unter 900 px eine Spalte: erst Link-Eingabe und Liste, ein Tipp öffnet das Video als eigene Seite mit „← Zurück“. Buttons mindestens 44 px hoch.
 

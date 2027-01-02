@@ -12,8 +12,8 @@
   {% endif %}
   <form method="post" action="{{ action }}" class="actions">
     <input type="hidden" name="request" value="{{ request_id }}">
-    <button name="antwort" value="nein">Ablehnen</button>
-    <button class="primary" name="antwort" value="ja">Verbinden</button>
+    <button name="antwort" value="nein" data-busy-label="Lehnt ab …">Ablehnen</button>
+    <button class="primary" name="antwort" value="ja" data-busy-label="Verbindet …">Verbinden</button>
   </form>
   {% else %}
   <p class="description">{{ text }}</p>

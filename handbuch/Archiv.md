@@ -16,6 +16,8 @@ Die Suche findet Wörter in Titel, Tags, Konto, Beschreibung und gesprochenem Te
 
 Text, der nur im Bild zu sehen ist, findet die Suche nicht.
 
+Steht unter dem Suchfeld „Die Suche antwortet nicht“, ist die Verbindung unterbrochen. Die Liste zeigt dann noch das vorige Ergebnis. Drück auf **Suchen** für einen neuen Versuch. Vielleicht ist auch die Cloudflare-Anmeldung abgelaufen, dann führt der Knopf zur Anmeldung.
+
 ## Tags
 
 Clipleser vergibt höchstens zwei Themen wie „Garten“ oder „Programmieren“ und übernimmt bis zu fünf Hashtags. Füllwörter wie `#fyp` lässt es weg.
