@@ -17,17 +17,18 @@
 <section class="side" aria-label="Archiv">
   <h1>Videos, <em>lesbar</em> für Claude.</h1>
   <label class="label" for="url">Link zum Video</label>
-  <form class="reader" method="post" action="/status" data-busy-label="Liest …">
+  <form class="reader" method="post" action="/status">
     <input id="url" name="url" type="text" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="2000" required placeholder="TikTok, Facebook, Instagram, YouTube" value="{{ url }}"{% if error %} aria-invalid="true" aria-describedby="url-error"{% endif %}>
-    <button class="primary">Lesen →</button>
+    <button class="primary" data-busy-label="Liest …">Lesen →</button>
   </form>
   {% if error %}<p class="error" id="url-error" role="alert">{{ error }}</p>{% endif %}
   <form class="search" id="search" role="search" action="/status">
     <label class="hidden" for="query">Archiv durchsuchen</label>
     <input id="query" name="suche" type="search" autocomplete="off" enterkeyhint="search" maxlength="{{ max_query }}" placeholder="Archiv durchsuchen" value="{{ search }}">
     {% if tag %}<input type="hidden" name="tag" value="{{ tag }}">{% endif %}
-    <button>Suchen</button>
+    <button data-busy-label="Sucht …">Suchen</button>
   </form>
+  <p class="error" id="search-failed" role="alert" hidden>Die Suche antwortet nicht. Drück auf „Suchen“ für einen neuen Versuch.</p>
   <div id="list">
   {% if tags %}
   <h2>Themen</h2>
@@ -111,9 +112,9 @@
     <div class="actions">
       <form method="post" action="{{ link('/status/' ~ current.id ~ '/erledigt') }}" data-in-place="not-saved-{{ current.id }}">
         {% if current.done %}
-        <button id="done" class="done" name="erledigt" value="nein" title="Haken wieder entfernen">✓ Erledigt</button>
+        <button id="done" class="done" name="erledigt" value="nein" data-busy-label="Speichert …" title="Haken wieder entfernen">✓ Erledigt</button>
         {% else %}
-        <button id="done" name="erledigt" value="ja" title="Video ist verarbeitet">✓ Abhaken</button>
+        <button id="done" name="erledigt" value="ja" data-busy-label="Speichert …" title="Video ist verarbeitet">✓ Abhaken</button>
         {% endif %}
       </form>
       {% if detail.can_download %}<a class="button" href="/status/{{ current.id }}/video" download>Video laden</a>{% endif %}
@@ -129,9 +130,9 @@
   {% elif current.error %}
   <p class="state">{{ badge(current) }} {{ current.error }}</p>
   <div class="actions">
-    <form method="post" action="/status" data-busy-label="Liest …">
+    <form method="post" action="/status">
       <input type="hidden" name="url" value="{{ current.source.url(current.id) }}">
-      <button>Erneut lesen</button>
+      <button data-busy-label="Liest …">Erneut lesen</button>
     </form>
     <a class="button" href="{{ current.source.url(current.id) }}" rel="noreferrer" target="_blank">Bei {{ current.source.name }} prüfen</a>
   </div>
@@ -147,7 +148,7 @@
   <label class="label" id="own-tag" for="new-tag">Eigener Tag</label>
   <form class="new-tag" method="post" action="{{ link('/status/' ~ current.id) }}#own-tag">
     <input id="new-tag" name="tag" type="text" list="known-tags" autocomplete="off" maxlength="200" required placeholder="z. B. Küche, Ideen" value="{{ new_tag }}"{% if tag_error %} aria-invalid="true" aria-describedby="tag-error"{% endif %}>
-    <button>Hinzufügen</button>
+    <button data-busy-label="Speichert …">Hinzufügen</button>
   </form>
   {% if tag_error %}<p class="error" id="tag-error" role="alert">{{ tag_error }}</p>{% endif %}
   <datalist id="known-tags">{% for name in suggestions %}<option value="{{ name }}">{% endfor %}</datalist>
@@ -185,7 +186,7 @@
   <p>{% if detail %}„{{ current.title }}“ wird mit {{ "allen Fotos" if detail.video.photos else "Originalvideo, Bildern und Text" }} endgültig gelöscht.{% else %}Der Eintrag verschwindet aus der Liste. Gespeichert ist zu diesem Video nichts.{% endif %}</p>
   <form method="post" action="/status/{{ current.id }}/loeschen" class="actions">
     <button type="button" data-close>Abbrechen</button>
-    <button class="danger">{{ "Beitrag löschen" if detail and detail.video.photos else "Video löschen" if detail else "Entfernen" }}</button>
+    <button class="danger" data-busy-label="{{ "Löscht …" if detail else "Entfernt …" }}">{{ "Beitrag löschen" if detail and detail.video.photos else "Video löschen" if detail else "Entfernen" }}</button>
   </form>
 </dialog>
   {% endif %}

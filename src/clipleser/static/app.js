@@ -1,6 +1,6 @@
 "use strict";
 
-// Copy buttons, dialogs, ticking off, search while typing, and lists that refresh while a video is being read.
+// Copy buttons, dialogs, locked buttons while something is sent, ticking off, search while typing, and lists that refresh while a video is being read.
 
 async function copy(button) {
   const source = document.getElementById(button.dataset.copy);
@@ -23,12 +23,30 @@ document.addEventListener("click", (event) => {
   if ("close" in button.dataset) button.closest("dialog").close();
 });
 
+// Quick answers need no hint, slower ones get one well before half a second.
+const HINT_AFTER = 150;
+const GIVE_UP_AFTER = 15000;
+
+function setBusyLabel(button, isBusy) {
+  if (!button.dataset.busyLabel) return;
+  button.dataset.label ??= button.textContent;
+  button.textContent = isBusy ? button.dataset.busyLabel : button.dataset.label;
+}
+
+// Nothing may be sent twice, and a second choice must not overtake the first one.
+function setLocked(form, isLocked) {
+  for (const button of form.querySelectorAll("button:not([type=button])")) button.disabled = isLocked;
+}
+
 document.addEventListener("submit", (event) => {
-  const label = event.target.dataset.busyLabel;
-  if (!label) return;
-  const button = event.target.querySelector("button");
-  button.disabled = true;
-  button.textContent = label;
+  const form = event.target;
+  if (form.method !== "post" || "inPlace" in form.dataset) return;
+  const { submitter } = event;
+  // Only after the browser has collected the values: a disabled button would not be sent.
+  setTimeout(() => {
+    setLocked(form, true);
+    if (submitter) setBusyLabel(submitter, true);
+  });
 });
 
 // The back button shows the page as it was left, with the button still locked.
@@ -43,7 +61,7 @@ if (selected && matchMedia("(min-width: 900px)").matches) {
 
 // Fetches list and video from an address of the archive. The search field stays as it is.
 async function load(address) {
-  const response = await fetch(address);
+  const response = await fetch(address, { signal: AbortSignal.timeout(GIVE_UP_AFTER) });
   if (!response.ok || response.redirected) return null;
   const page = new DOMParser().parseFromString(await response.text(), "text/html");
   return () => {
@@ -71,11 +89,18 @@ document.addEventListener("submit", async (event) => {
   const address = location.href;
   const message = form.dataset.inPlace;
   document.getElementById(message).hidden = true;
+  const body = new URLSearchParams(new FormData(form, submitter));
+  setLocked(form, true);
+  const hint = setTimeout(() => setBusyLabel(submitter, true), HINT_AFTER);
   try {
-    const body = new URLSearchParams(new FormData(form, submitter));
-    const response = await fetch(form.action, { method: "POST", body });
+    const signal = AbortSignal.timeout(GIVE_UP_AFTER);
+    const response = await fetch(form.action, { method: "POST", body, signal });
     if (!response.ok) throw new Error("not saved");
   } catch {
+    clearTimeout(hint);
+    setLocked(form, false);
+    setBusyLabel(submitter, false);
+    document.getElementById(submitter.id)?.focus({ preventScroll: true });
     // Looked up again: the page may have refreshed itself in the meantime.
     document.getElementById(message)?.removeAttribute("hidden");
     return;
@@ -95,20 +120,40 @@ document.addEventListener("submit", async (event) => {
 const search = document.getElementById("search");
 let searches = 0;
 
+function showSearching(isSearching) {
+  clearTimeout(search.hint);
+  document.getElementById("list").toggleAttribute("data-searching", isSearching);
+  setBusyLabel(search.querySelector("button"), isSearching);
+}
+
 async function searchNow() {
   const number = ++searches;
   const values = [...new FormData(search)].filter(([, value]) => value.trim());
   const address = values.length ? `/status?${new URLSearchParams(values)}` : "/status";
+  const failed = document.getElementById("search-failed");
+  clearTimeout(search.hint);
+  search.hint = setTimeout(() => showSearching(true), HINT_AFTER);
+  let show = null;
   try {
-    const show = await load(address);
-    // An older answer must not replace a newer one.
-    if (!show || number !== searches) return;
-    show();
-    history.replaceState(null, "", address);
+    show = await load(address);
   } catch {
-    // Offline: the button still works once the server is back.
+    // Offline or too slow: the message below the field says so.
   }
+  // An older answer must not replace a newer one.
+  if (number !== searches) return;
+  showSearching(false);
+  failed.hidden = show !== null;
+  if (!show) return;
+  show();
+  history.replaceState(null, "", address);
 }
+
+// The button loads the whole page, so an answer still on its way no longer counts.
+search?.addEventListener("submit", () => {
+  clearTimeout(search.timer);
+  searches++;
+  showSearching(true);
+});
 
 search?.addEventListener("input", () => {
   clearTimeout(search.timer);
